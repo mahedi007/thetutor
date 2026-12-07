@@ -66,7 +66,9 @@
     let t = openTopic || ids.find((x) => (pmap[x]?.status || 0) >= 1 && (pmap[x]?.status || 0) < 4) || ids[0];
     el.innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px"><input id="tf" placeholder="Search topics…" style="margin-bottom:6px">
       ${S[k].units.map((u) => `<div class="tiny" style="font-weight:800;margin:10px 8px 4px">${u.n}. ${h(u.title)}</div>${u.topics.map(([id, title]) => `<a href="#topic=${id}" data-id="${id}" data-q="${h((id + ' ' + title).toLowerCase())}"><span class="id">${D.show_progress ? `<i class="st${pmap[id]?.status || 0}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px"></i>` : ''}${id.replace(/^[a-z]+/, '')}</span><span>${h(title)}</span></a>`).join('')}`).join('')}
-      </aside><section><div id="notes"></div><div id="tm"></div></section></div>`;
+      </aside><section><div id="sw" style="margin-bottom:8px"></div><div id="notes"></div><div id="tm"></div></section></div>`;
+    const sw = OLT.modeSwitch('olt_mode_student', () => show(t), 'easy');
+    $('#sw').appendChild(sw.el);
     $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); el.querySelectorAll('.topic-list a').forEach((a) => (a.style.display = a.dataset.q.includes(q) ? '' : 'none')); };
     const show = (id) => {
       t = id;
@@ -74,6 +76,7 @@
       const meta = OLT.subjectMeta(id);
       OLT.renderTopic($('#notes'), content[id], meta, {
         teacher: false,
+        mode: sw.mode,
         onQuiz: (score, total) => fetch(`/api/s/${encodeURIComponent(token)}/quiz`, { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ subject: k, topic_id: id, score, max: total, title: `Quiz: ${meta.title}` }) }).then(() => OLT.toast('Score sent to your teacher ✔')).catch(() => {})
       });

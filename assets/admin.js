@@ -455,7 +455,8 @@
       </aside><section><div class="card no-print" style="padding:12px;margin-bottom:6px"><div class="row" id="tact"></div></div><div id="notes"></div><div id="tmats"></div></section></div>`;
     $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); view().querySelectorAll('.topic-list a[data-q]').forEach((a) => (a.style.display = a.dataset.q.includes(q) ? '' : 'none')); };
     const meta = OLT.subjectMeta(t);
-    OLT.renderTopic($('#notes'), content[t], meta, { teacher: true });
+    const sw = OLT.modeSwitch('olt_mode_teacher', (mode) => OLT.renderTopic($('#notes'), content[t], meta, { teacher: true, mode }));
+    OLT.renderTopic($('#notes'), content[t], meta, { teacher: true, mode: sw.mode });
     // quick actions
     const studs = state.students.filter((s) => parseJSON(s.subjects, []).includes(k));
     const i = ids.indexOf(t);
@@ -463,6 +464,7 @@
       <span class="spacer"></span>${studs.length ? `<select id="ss" style="width:auto">${studs.map((s) => `<option value="${s.id}">${h(s.name)}</option>`).join('')}</select>
       <button class="btn sm" id="mt">✔ Mark taught</button><button class="btn sm" id="sl">🔗 Copy topic link for student</button>` : ''}
       <button class="btn sm" id="am">📎 Add material here</button><button class="btn sm" onclick="window.print()">🖨 Print</button>`;
+    $('#tact').prepend(sw.el);
     if (studs.length) {
       $('#mt').onclick = async () => {
         const sid = $('#ss').value;

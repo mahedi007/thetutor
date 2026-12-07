@@ -181,15 +181,18 @@
       el.innerHTML = html; return;
     }
     let qn = 0;
+    const easyMode = opts.mode === 'easy';
     for (const s of topic.sections) {
       const name = s.name.toLowerCase();
       if (name.startsWith('teacher') && !opts.teacher) continue;
+      if (easyMode && !/^(easy|teacher guide|worked|quiz)/.test(name)) continue;
       if (name.startsWith('quiz')) {
         html += `<div class="sec-card"><h3>Quick check quiz</h3><div class="quiz-mount" data-q="${qn++}"></div></div>`;
         continue;
       }
-      const cls = name.startsWith('key') ? 'key' : name.startsWith('teacher') ? 'tip' : name.startsWith('common') ? 'mist' : name.startsWith('exam') ? 'key' : '';
-      html += `<div class="sec-card ${cls}"><h3>${H(s.name)}</h3>`;
+      const cls = name.startsWith('key') ? 'key' : name.startsWith('teacher guide') ? 'tip bn' : name.startsWith('teacher') ? 'tip' : name.startsWith('easy') ? 'easy' : name.startsWith('common') ? 'mist' : name.startsWith('exam') ? 'key' : '';
+      const label = name.startsWith('teacher guide') ? '👨‍🏫 Teacher guide — বাংলায় (only you see this)' : name.startsWith('easy') ? '🟢 Easy start — the simple version' : name.startsWith('teacher') ? 'Teacher tip (only you see this)' : s.name;
+      html += `<div class="sec-card ${cls}"><h3>${H(label)}</h3>`;
       if (name.startsWith('worked') || name.startsWith('practice')) {
         const practice = name.startsWith('practice');
         for (const it of splitItems(s.body)) {
@@ -204,10 +207,25 @@
       } else html += O.md(s.body);
       html += `</div>`;
     }
+    if (easyMode) html += `<p class="tiny">Showing the easy version. Switch to <b>Full notes</b> for key facts, practice questions with solutions and exam tips.</p>`;
     html += `</div>`;
     el.innerHTML = html;
     const quizzes = topic.sections.filter((s) => s.name.toLowerCase().startsWith('quiz'));
     el.querySelectorAll('.quiz-mount').forEach((m) => O.mountQuiz(m, O.parseQuiz(quizzes[+m.dataset.q].body), opts.onQuiz));
+  };
+
+  // Full / Easy switch. key = storage key; onChange(mode)
+  O.modeSwitch = function (key, onChange, def = 'full') {
+    let mode = def;
+    try { mode = localStorage.getItem(key) || def; } catch {}
+    const wrap = document.createElement('div');
+    wrap.className = 'mode-switch';
+    const draw = () => {
+      wrap.innerHTML = `<button data-m="easy" class="${mode === 'easy' ? 'on' : ''}">🟢 Easy version</button><button data-m="full" class="${mode === 'full' ? 'on' : ''}">📘 Full notes</button>`;
+      wrap.querySelectorAll('button').forEach((b) => (b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem(key, mode); } catch {} draw(); onChange(mode); }));
+    };
+    draw();
+    return { el: wrap, get mode() { return mode; } };
   };
 
   O.mountQuiz = function (el, qs, onDone) {
