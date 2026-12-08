@@ -1,14 +1,17 @@
-# O Level Tutor — Cambridge O Level teaching & progress system
+# IGCSE Tutor — Cambridge IGCSE teaching & progress system
 
 Private teacher dashboard + a no-login student page, hosted free on Cloudflare Pages with a D1 database.
 
-**Subjects (exam year 2027 syllabuses):** Mathematics (Syllabus D) 4024 · Physics 5054 · Chemistry 5070 · Biology 5090 · Computer Science 2210
+**Subjects (exam in 2028):** Cambridge IGCSE Mathematics **0580 (Extended)** · Cambridge IGCSE Computer Science **0478**
 
 | What | Where |
 |---|---|
 | Teacher dashboard (password) | `https://<your-project>.pages.dev/` |
-| Student page (no login, personal link) | `https://<your-project>.pages.dev/s/<code>` |
+| Student page (no login, name link) | `https://<your-project>.pages.dev/rafid` |
+| Open a chapter directly | `https://<your-project>.pages.dev/rafid#ch=maths-9` |
 | A single study material | `https://<your-project>.pages.dev/m/<id>` |
+
+Old links of the form `/s/<code>` still work.
 
 ---
 
@@ -19,94 +22,75 @@ _routes.json
 index.html            ← teacher dashboard
 student.html          ← student page
 README.md
-assets/  app.css  common.js  admin.js  student.js
-data/    syllabus.js  playbook.js
-content/ maths.md     ← chapter notes (physics.md, chemistry.md, biology.md, cs.md come in later batches)
+assets/   app.css  common.js  admin.js  student.js  widgets.js
+data/     syllabus.js  playbook.js  plan.js
+content/  maths.md            ← short topic notes for every syllabus topic
+content/maths/  ch09.md  ch22.md   ← full chapter lesson plans (book chapters)
+content/cs/     ch10.md            ← full chapter lesson plan (Boolean logic)
 functions/[[path]].js ← the whole backend (the file name must be exactly [[path]].js)
 ```
 
-## Deploy steps (one time, ~10 minutes)
+### Updating an existing deployment
+Replace these files and upload the new ones: `_routes.json`, `index.html`, `student.html`, `README.md`, everything in `assets/` and `data/`, `content/maths.md`, the folders `content/maths/` and `content/cs/`, and `functions/[[path]].js`. Delete any old `content/physics.md`, `chemistry.md`, `biology.md` if you uploaded them. Your D1 data (students, scores, lessons) stays and upgrades itself automatically: each existing student gets a name link the first time the dashboard loads.
 
-1. **GitHub** — create a new repository (e.g. `olevel-tutor`) and upload all the files above, keeping the folders.
+## Deploy steps (first time, ~10 minutes)
+
+1. **GitHub** — create a repository (e.g. `igcse-tutor`) and upload all the files above, keeping the folders.
 2. **Cloudflare Pages** — Dashboard → *Workers & Pages* → *Create* → *Pages* → *Connect to Git* → pick the repo.
-   - Framework preset: **None**
-   - Build command: *(leave empty)*
-   - Build output directory: **/**
-   - Click *Save and Deploy*.
-3. **Create the database** — Dashboard → *Storage & Databases* → *D1* → *Create database* → name it `olevel-tutor-db`. (Tables are created automatically on first use — no SQL needed.)
-4. **Bind the database** — your Pages project → *Settings* → *Bindings* → *Add* → *D1 database*:
-   - Variable name: **`DB`** (exactly, capital letters)
-   - D1 database: `olevel-tutor-db`
-5. **Set your password** — *Settings* → *Variables and Secrets* → *Add* → Type **Secret**, Name **`ADMIN_PASSWORD`**, Value: a strong password.
-6. **Redeploy** — *Deployments* → latest deployment → ⋯ → *Retry deployment* (bindings and secrets only apply to new deployments).
-7. Open `https://<your-project>.pages.dev/`, log in, click **Add student**, then **Copy student link** and send it to him.
-
-> If the dashboard shows "D1 database is not bound" or "ADMIN_PASSWORD secret is not set", repeat step 4 or 5, then step 6.
+   - Framework preset: **None** · Build command: *(empty)* · Build output directory: **/**
+3. **Create the database** — *Storage & Databases* → *D1* → *Create database* → `olevel-tutor-db`. Tables are created automatically.
+4. **Bind the database** — Pages project → *Settings* → *Bindings* → *Add* → *D1 database*, variable name **`DB`**.
+5. **Set your password** — *Settings* → *Variables and Secrets* → *Add* → Type **Secret**, Name **`ADMIN_PASSWORD`**.
+6. **Redeploy** — *Deployments* → latest → ⋯ → *Retry deployment*.
+7. Log in, **Add student** (the "Student link" field sets the name in the link, e.g. `rafid`), then **Copy student link**.
 
 ### Optional: real file uploads (PDF, PPT, video)
-
-Without this, you can still share **links** (YouTube, Google Drive/Docs/Slides, OneDrive, any URL) and **HTML pages** — that covers most needs for free.
-
-To upload files directly: Dashboard → *R2 Object Storage* → create a bucket (e.g. `olevel-files`) → Pages project → *Settings* → *Bindings* → *Add* → *R2 bucket*, variable name **`FILES`** → redeploy. R2 has a free tier of 10 GB, but Cloudflare may ask you to add a payment card before you can create your first bucket.
+Links (YouTube, Google Drive/Slides, OneDrive) and HTML pages work without this. For direct uploads, create an R2 bucket and bind it as **`FILES`**, then redeploy. (Cloudflare may ask for a payment card before your first R2 bucket, even on the free tier.)
 
 ---
 
 ## How the system works
 
-**Teach** (sidebar) — chapter notes for every sub-topic in syllabus order: syllabus outline, explanation, key facts (with **ON FORMULA SHEET** / **MEMORISE** badges), worked examples, practice questions with full solutions, common mistakes, a teacher tip (hidden from the student) and a quick-check quiz.
+**Teach (sidebar → Maths / Computer Sci)** — two ways in:
+- **📖 Book chapters** — the coursebook's chapter order. Chapters marked *full lessons* open a complete lesson plan: objectives, starter, full explanation with formulas and diagrams, worked examples, graded practice (A / B / C) with full solutions, common mistakes, a **Bangla teacher guide** (only you see it), an **Easy start** for weak students, an exit quiz, homework, videos and practice links, and a marked chapter test. Other chapters list their syllabus topics with short notes.
+- **📋 Syllabus topics** — every 0580 / 0478 topic in syllabus order.
 
-**Student page** — he sees the same notes (without teacher tips), practice solutions hidden behind "Show full solution", the quizzes, and the materials you shared. Quiz scores are sent to your tracker automatically.
+Buttons on a chapter: *Mark chapter taught*, *Copy chapter link* (sends him straight to that chapter), *Open all solutions*, *Add material*, *Print*.
 
-**Tracker** — per student:
-- *Dashboard*: syllabus coverage, 30-day average and trend, homework completion, teaching hours, **Re-teach now** (taught topics scoring under 60%), **Review due** (spaced re-tests at 7 → 21 → 60 days after a topic becomes Secure), **Teach next**, outstanding homework, score trend chart, **Where marks are lost** chart, and a mastery heat-map for every subject.
-- *Topic tracker*: stage for every sub-topic (Not started → Taught → Practising → Nearly there → Secure → Exam-ready) next to the **evidence %** (weighted last three scores).
-- *Scores & tests*: record any test/past paper with the topics it covered and the marks lost by reason.
-- *Lessons & homework*: log each class; ticked topics become *Taught*; homework status in one click.
-- *Progress report*: printable one-page report for parents.
+**Interactive tools inside the lessons** (marked ⚡ Interactive): logic gate cards, a gate simulator, a logic lab (type an expression → circuit + truth table), circuit-reading exercises, a Venn diagram shader (2 or 3 sets), a sequence analyser (finds the nth term), and a function machine with graph.
 
-**Study materials** — add a link, an HTML page or (with R2) a file; attach it to a subject/topic; show it to all students or one student; every material has its own share link.
+**Course plan (to 2028)** — Maths Track A follows the school (Chapter 9 now), Track B consolidates core chapters 1–8 in parallel, Track C adds the Extended-only topics; Computer Science starts with Chapter 10 Boolean logic. Progress bars fill from the tracker.
 
-**Settings** — optional grade-threshold % per subject (copy from Cambridge's latest grade threshold tables) to show an estimated grade from past-paper and mock scores; monthly JSON backup.
+**Student page** — opens with chapters and topics; your Bangla guide and teacher tips are hidden, solutions sit behind "Show full solution", quiz scores go to your tracker automatically.
 
-## Editing or adding notes yourself
+**Tracker** — stages Not started → Taught → Practising → Nearly there → Secure → Exam-ready, evidence % (weighted last three scores), spaced reviews at 7 / 21 / 60 days, marks lost by reason, printable parent report.
 
-Notes live in plain text files in `content/`. Each sub-topic looks like this — keep the IDs exactly as in `data/syllabus.js`:
+## Adding more full chapters
+Create `content/maths/chNN.md` or `content/cs/chNN.md` (NN = two digits). The chapter appears automatically when the file name matches the `doc` value for that chapter in `data/syllabus.js`. Blocks:
 
 ```
-## m2.5 Equations
-
-### Learn
-Normal text, **bold**, lists, tables. Maths goes inside \( ... \) inline or \[ ... \] on its own line.
-
-### Key facts
-- Quadratic formula. [given]
-- Never divide by x. [learn]
-
-### Worked examples
-#### Example 1 — title
-The question…
->>>
-The solution…
-
-### Practice
-#### Q1 [3 marks]
-The question…
->>>
-The full solution (hidden until clicked on the student page)
-
-### Common mistakes
-### Teacher tip
-### Quiz
-? Question text
-- wrong option
-+ correct option
-- wrong option
-= Explanation shown after answering
+## Lesson 1 — Title          ← each ## becomes an entry in the chapter contents
+:::objectives … :::           :::key … :::        :::tip … :::       :::mistake … :::
+:::teacher Title … :::        ← only you see it (Bangla)
+:::easy … :::                 ← the simple version
+:::example Title
+question
+:::solution
+hidden solution
+:::
+:::                           ← close the example
+:::answer … :::               ← solution always visible
+:::quiz
+? Question
+- wrong
++ right
+= explanation
+:::
+{{widget logic-lab (A AND B) OR NOT C}}     {{widget venn A ∩ B}}     {{widget seq 3, 8, 15}}
+{{widget fn 2x + 3 | x^2}}                  {{widget circuit A NOR B}}   {{widget gates}}   {{widget gate-play}}
 ```
-
-Commit the change in GitHub — Cloudflare redeploys automatically within a minute.
+Maths goes in `\( … \)` (inline) or `\[ … \]` (own line). Commit in GitHub — Cloudflare redeploys within a minute.
 
 ## Free-tier notes
-
-- `_routes.json` makes only `/api`, `/m` and `/s` run the Function, so normal page loads don't use your free Functions request allowance.
-- Uploaded HTML materials open in a sandbox, so a page can never act on your dashboard. Pages that rely on browser storage (localStorage) may not save progress inside the sandbox.
+- `_routes.json` serves static files (pages, scripts, notes) directly without running the Function, so only API calls and student/material links use the Function's free daily allowance (100,000 requests/day).
+- Uploaded HTML materials open in a sandbox, so a page can never act on your dashboard.

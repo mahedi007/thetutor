@@ -35,7 +35,7 @@ Think of numbers as a **family tree**. Every family inside is part of the bigger
 
 <figure class="fig"><svg viewBox="0 0 520 250" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Arial" font-size="13"><rect x="5" y="5" width="510" height="240" rx="16" fill="#eef2ff" stroke="#6366f1"/><text x="20" y="28" font-weight="700" fill="#3730a3">Real numbers</text><rect x="20" y="40" width="330" height="195" rx="14" fill="#e0f2fe" stroke="#0284c7"/><text x="34" y="62" font-weight="700" fill="#075985">Rational: can be written as a/b</text><rect x="34" y="74" width="230" height="150" rx="12" fill="#dcfce7" stroke="#16a34a"/><text x="48" y="96" font-weight="700" fill="#166534">Integers ... −2, −1, 0, 1, 2 ...</text><rect x="48" y="108" width="190" height="104" rx="10" fill="#fef9c3" stroke="#ca8a04"/><text x="62" y="132" font-weight="700" fill="#854d0e">Natural numbers</text><text x="62" y="152" fill="#854d0e">1, 2, 3, 4, ...</text><text x="62" y="176" fill="#854d0e">primes, squares, cubes</text><text x="62" y="196" fill="#854d0e">live in here</text><text x="276" y="120" fill="#075985">0.75</text><text x="276" y="150" fill="#075985">−2/3</text><text x="276" y="180" fill="#075985">0.3̇</text><text x="370" y="70" font-weight="700" fill="#9f1239">Irrational</text><text x="370" y="100" fill="#9f1239">π</text><text x="370" y="130" fill="#9f1239">√2, √5</text><text x="370" y="160" fill="#9f1239">never-ending,</text><text x="370" y="178" fill="#9f1239">never-repeating</text><text x="370" y="196" fill="#9f1239">decimals</text></svg><figcaption>Every natural number is an integer, every integer is rational, and rational + irrational together make the real numbers.</figcaption></figure>
 
-- **Natural numbers**: the counting numbers 1, 2, 3, … *(Teacher note: some books include 0; the 4024 syllabus does not define this, so don't build a question on it.)*
+- **Natural numbers**: the counting numbers 1, 2, 3, … *(Teacher note: some books include 0; the 0580 syllabus does not define this, so don't build a question on it.)*
 - **Integers**: whole numbers, positive, negative and zero: …, −2, −1, 0, 1, 2, …
 - **Prime number**: has **exactly two** factors, 1 and itself. 2 is the only even prime. **1 is not prime** (it has only one factor).
 - **Square numbers**: 1, 4, 9, 16, 25, … **Cube numbers**: 1, 8, 27, 64, 125, …
@@ -54,7 +54,7 @@ Think of numbers as a **family tree**. Every family inside is part of the bigger
 - Answers in index form are acceptable when asked for "as a product of prime factors", e.g. \(2^3 \times 3^2 \times 5\).
 
 ### Worked examples
-#### Example 1 — Prime factors, HCF and LCM (Paper 1 style)
+#### Example 1 — Prime factors, HCF and LCM (Paper 2 style)
 (a) Write 84 and 90 as products of their prime factors. (b) Find the HCF and LCM of 84 and 90.
 >>>
 **(a)** Use a factor tree or repeated division:
@@ -175,7 +175,7 @@ Set-builder notation: \(A = \{x : x \text{ is a natural number}\}\), \(C = \{x :
 **How to fill a Venn diagram with numbers:** always start from the **middle** (the intersection) and work outwards, then put the "neither" number outside the circles. All regions must add up to \(n(\mathscr{E})\).
 
 ### Key facts
-- Venn diagrams in 4024 have **at most three** sets. [learn]
+- Venn diagrams in 0580 are limited to **two or three** sets. [learn]
 - \(n(A \cup B) = n(A) + n(B) - n(A \cap B)\) — useful check, not a formula you are given. [learn]
 - \(A \cap B\) is always a subset of A and of B.
 - "Neither A nor B" is \((A \cup B)'\).
@@ -251,7 +251,7 @@ Give him three coloured pens. For each symbol, he shades a blank Venn diagram (A
 
 **ক্লাসে যেভাবে বোঝাবেন:**
 1. খাতায় ডট দিয়ে 1, 4, 9, 16 আঁকুন — দেখান কেন এগুলোকে "square number" বলে (আসলেই বর্গ তৈরি হয়)।
-2. 1–15 পর্যন্ত বর্গ আর 1, 2, 3, 4, 5, 10-এর ঘন মুখস্থ করাতে হবে (Paper 1-এ calculator নেই)। প্রতিদিন ১ মিনিটের মুখে মুখে টেস্ট নিন।
+2. 1–15 পর্যন্ত বর্গ আর 1, 2, 3, 4, 5, 10-এর ঘন মুখস্থ করাতে হবে (Paper 2-এ calculator নেই)। প্রতিদিন ১ মিনিটের মুখে মুখে টেস্ট নিন।
 3. দশমিকের root: 0.09 = 9/100, তাই √ = 3/10 = 0.3।
 
 **দুর্বল ছাত্রের সাধারণ ভুল:** 2³ = 6 লিখে ফেলে (2 × 3 করে)। বলুন "power মানে কতবার গুণ, গুণফল নয়।"
@@ -276,7 +276,7 @@ Give him three coloured pens. For each symbol, he shades a blank Venn diagram (A
 - \(5^2\) "five squared" \(= 25\); \(\sqrt{25} = 5\) (the positive square root).
 - \(4^3\) "four cubed" \(= 64\); \(\sqrt[3]{64} = 4\). Cube roots of negatives exist: \(\sqrt[3]{-8} = -2\).
 - Other powers/roots: \(2^5 = 32\), \(\sqrt[4]{81} = 3\).
-- In Paper 1 he must do these **without a calculator**, so recall is essential.
+- In Paper 2 he must do these **without a calculator**, so recall is essential.
 
 | n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -592,11 +592,11 @@ Draw a long number line on paper and ask him to place cards (fractions, decimals
 **Decimals without a calculator**: \(0.3 \times 0.04\): do \(3 \times 4 = 12\), count decimal places (1 + 2 = 3) → 0.012. For \(4.2 \div 0.06\): multiply both by 100 → \(420 \div 6 = 70\).
 
 ### Key facts
-- Paper 1 tests these skills with **no calculator** — he must show the fraction steps. [learn]
+- Paper 2 tests these skills with **no calculator** — he must show the fraction steps. [learn]
 - Final fraction answers in simplest form; mixed numbers are fine unless a form is requested.
 
 ### Worked examples
-#### Example 1 — Mixed numbers (Paper 1)
+#### Example 1 — Mixed numbers (Paper 2)
 Work out \(2\tfrac{1}{4} \div 1\tfrac{1}{8}\), giving your answer in its simplest form.
 >>>
 \(2\tfrac{1}{4} = \frac{9}{4}\), \(1\tfrac{1}{8} = \frac{9}{8}\)
@@ -799,7 +799,7 @@ Standard form writes very large or very small numbers as \(A \times 10^n\) where
 - \(52\,000\,000 = 5.2 \times 10^7\) (decimal point moves 7 places)
 - \(0.00038 = 3.8 \times 10^{-4}\) (small number → negative power)
 
-**Calculating (Paper 1 method):**
+**Calculating (Paper 2 method):**
 - Multiply: multiply the A parts, add the powers, then re-adjust. \((3 \times 10^5) \times (4 \times 10^3) = 12 \times 10^8 = 1.2 \times 10^9\)
 - Divide: divide the A parts, subtract the powers.
 - Add/subtract: change to ordinary numbers (or the same power of 10) first.
@@ -809,7 +809,7 @@ Standard form writes very large or very small numbers as \(A \times 10^n\) where
 - On a calculator, use the ×10ˣ (EXP) key; don't type "×10^" with brackets carelessly.
 
 ### Worked examples
-#### Example 1 — Paper 1
+#### Example 1 — Paper 2
 Work out \(\frac{6 \times 10^{4}}{1.5 \times 10^{-2}}\), giving your answer in standard form.
 >>>
 \(6 \div 1.5 = 4\); \(10^{4 - (-2)} = 10^6\). Answer \(4 \times 10^6\).
@@ -830,7 +830,7 @@ The mass of a dust particle is \(7.5 \times 10^{-10}\) g. Find the mass of \(4 \
 >>>
 \(7.5 \times 4 = 30\); \(10^{-10+6} = 10^{-4}\). \(30 \times 10^{-4} = 3 \times 10^{-3}\) g.
 
-#### Q3 [2 marks] — Paper 2
+#### Q3 [2 marks] — Paper 4
 Light travels \(3 \times 10^8\) m/s. The Sun is \(1.5 \times 10^{11}\) m away. How long does light take to reach Earth, in minutes?
 >>>
 \(t = \frac{1.5 \times 10^{11}}{3 \times 10^8} = 500\) s \(= \frac{500}{60} = 8.33\) minutes (3 s.f.).
@@ -893,7 +893,7 @@ Use real data cards (mass of an electron, population of Bangladesh, distance to 
 - **Estimating**: round **each number to 1 significant figure**, then calculate. Show the rounded numbers.
 
 ### Key facts
-- Paper 2 answers: 3 s.f. unless told otherwise (angles 1 d.p.). [learn]
+- Paper 4 answers: 3 s.f. unless told otherwise (angles 1 d.p.). [learn]
 - For an estimate, **show** the rounded values — the method mark is for them. [learn]
 - A sensible answer in context: people/buses must be whole numbers — round up or down depending on the situation.
 
@@ -930,7 +930,7 @@ Ribbon costs $1.35 per metre. How many whole metres can be bought with $20?
 - Using 2 s.f. or exact values in an "estimate" question — the method mark needs 1 s.f.
 
 ### Teacher tip
-Before every Paper 2 calculation in later topics, ask "roughly what should this be?". Estimation then becomes his self-checking habit, cutting careless marks.
+Before every Paper 4 calculation in later topics, ask "roughly what should this be?". Estimation then becomes his self-checking habit, cutting careless marks.
 
 ### Quiz
 ? 3.0495 to 3 s.f. is
@@ -1000,7 +1000,7 @@ A rectangle measures 12 cm by 7 cm, each correct to the nearest centimetre. Find
 >>>
 Upper bounds: 12.5 cm and 7.5 cm. Area UB \(= 12.5 \times 7.5 = 93.75\) cm².
 
-#### Example 2 — Speed (Paper 2)
+#### Example 2 — Speed (Paper 4)
 A car travels 250 km (nearest 10 km) in 3.2 hours (nearest 0.1 h). Find the lower bound of its average speed.
 >>>
 Distance bounds: 245 ≤ d < 255. Time bounds: 3.15 ≤ t < 3.25.
@@ -1264,7 +1264,7 @@ Every rate question: ask him to say the **units** of the answer before calculati
 
 
 ### Learn
-**Multipliers** make percentages fast and are the key skill for Paper 2:
+**Multipliers** make percentages fast and are the key skill for Paper 4:
 
 | Change | Multiplier |
 |---|---|
@@ -1289,7 +1289,7 @@ After a 12% discount, a phone costs $440. Find the original price.
 >>>
 Multiplier \(= 1 - 0.12 = 0.88\). Original \(= 440 \div 0.88 = \$500\).
 
-#### Example 2 — Simple vs compound (Paper 2)
+#### Example 2 — Simple vs compound (Paper 4)
 $2000 is invested for 3 years at 5% per year. Find the total interest with (a) simple interest (b) compound interest.
 >>>
 (a) \(\frac{2000 \times 5 \times 3}{100} = \$300\)
@@ -1322,7 +1322,7 @@ A price including 15% tax is $276. Find the price before tax.
 - Using simple interest when the question says "compound".
 
 ### Teacher tip
-Ban the "find 1% then multiply" method on Paper 2 questions after week one — multipliers are faster and essential for compound interest and growth/decay (1.17).
+Ban the "find 1% then multiply" method on Paper 4 questions after week one — multipliers are faster and essential for compound interest and growth/decay (1.17).
 
 ### Quiz
 ? Decrease 60 by 35%
@@ -1347,7 +1347,7 @@ Ban the "find 1% then multiply" method on Paper 2 questions after week one — m
 ## m1.14 Using a calculator
 
 ### Teacher guide (বাংলা)
-**সহজ কথায়:** শুধু Paper 2-তে। ক্যালকুলেটর ঠিকমতো চালানো মানে: **brackets ব্যবহার**, সময় দশমিক ঘণ্টায় দেওয়া, আর শেষ পর্যন্ত round না করা।
+**সহজ কথায়:** শুধু Paper 4-তে। ক্যালকুলেটর ঠিকমতো চালানো মানে: **brackets ব্যবহার**, সময় দশমিক ঘণ্টায় দেওয়া, আর শেষ পর্যন্ত round না করা।
 
 **বাস্তব উদাহরণ:** \(\frac{3 + 5}{2}\) টাইপ করতে হবে (3 + 5) ÷ 2 = 4। bracket ছাড়া 3 + 5 ÷ 2 = 5.5 — ভুল!
 
@@ -1375,7 +1375,7 @@ Ban the "find 1% then multiply" method on Paper 2 questions after week one — m
 
 
 ### Learn
-This topic is **Paper 2 only**. Efficient calculator use avoids rounding errors.
+This topic is **Paper 4 only**. Efficient calculator use avoids rounding errors.
 
 - Put fractions in with the fraction key, or use **brackets**: \(\frac{3.2 + 4.1}{2.6 - 0.9}\) → (3.2 + 4.1) ÷ (2.6 − 0.9).
 - Time must go in as **decimal hours**: 2 h 24 min = 2.4 h (since 24 ÷ 60 = 0.4). Or use the degrees-minutes-seconds key.
@@ -1383,7 +1383,7 @@ This topic is **Paper 2 only**. Efficient calculator use avoids rounding errors.
 - Keep full values in the memory / ANS key — **round only at the end**.
 
 ### Key facts
-- Excluded from Paper 1. [learn]
+- Excluded from Paper 2. [learn]
 - Write down **more figures than needed** from the calculator, then round, e.g. 12.3456… = 12.3 (3 s.f.). [learn]
 - Angles: calculator must be in **degree** mode (D on screen).
 
@@ -2242,7 +2242,7 @@ Solve \(3x + 2y = 16\) and \(5x - 4y = 1\).
 Multiply the first by 2: \(6x + 4y = 32\). Add to the second: \(11x = 33 \Rightarrow x = 3\).
 Substitute: \(9 + 2y = 16 \Rightarrow y = 3.5\).
 
-#### Example 2 — Quadratic formula (Paper 2)
+#### Example 2 — Quadratic formula (Paper 4)
 Solve \(2x^2 - 5x - 4 = 0\), giving answers to 2 decimal places.
 >>>
 \(a = 2, b = -5, c = -4\). \(x = \dfrac{5 \pm \sqrt{25 + 32}}{4} = \dfrac{5 \pm \sqrt{57}}{4}\)
@@ -2286,7 +2286,7 @@ Solve \(x^2 - 4x - 1 = 0\) by completing the square. Leave your answers in surd 
 - Keeping a negative length as an answer in context.
 
 ### Teacher tip
-For each quadratic, make him say **which method and why** before starting ("it factorises because…", "2 d.p. means formula"). Method choice is half the battle in Paper 1 vs Paper 2.
+For each quadratic, make him say **which method and why** before starting ("it factorises because…", "2 d.p. means formula"). Method choice is half the battle in Paper 2 vs Paper 4.
 
 ### Quiz
 ? Solve \(5 - 2x = 11\)
@@ -2895,7 +2895,7 @@ Flashcard game: show an equation, he shows the shape with his arms (∪, ∩, /,
 - (0, 0)
 = \(5^0 = 1\).
 
-## m2.12 Functions
+## m2.13 Functions
 
 ### Teacher guide (বাংলা)
 **সহজ কথায়:** Function হলো একটা **মেশিন** — ইনপুট দাও, নিয়ম মেনে আউটপুট দেয়। f(x) = 3x − 5 মানে "3 দিয়ে গুণ করো, তারপর 5 বিয়োগ"।
@@ -3250,7 +3250,7 @@ For points \(A(x_1, y_1)\) and \(B(x_2, y_2)\):
 
 ### Key facts
 - Neither formula is on the formula sheet — think "average" and "Pythagoras". [learn]
-- Leave length in surd form in Paper 1 if not exact, e.g. \(\sqrt{45} = 3\sqrt{5}\).
+- Leave length in surd form in Paper 2 if not exact, e.g. \(\sqrt{45} = 3\sqrt{5}\).
 
 ### Worked examples
 #### Example 1
@@ -3620,7 +3620,7 @@ Make a property-sorting card game: cards with properties ("diagonals equal", "on
 ## m4.2 Geometrical constructions
 
 ### Teacher guide (বাংলা)
-**সহজ কথায়:** কম্পাস আর রুলার দিয়ে নিখুঁত আঁকা। O Level 4024-এ মূলত: তিন বাহু দেওয়া ত্রিভুজ আঁকা, কোণ ও রেখা মাপা, আর net (খোলা নকশা)।
+**সহজ কথায়:** কম্পাস আর রুলার দিয়ে নিখুঁত আঁকা। IGCSE 0580-এ মূলত: তিন বাহু দেওয়া ত্রিভুজ আঁকা, কোণ ও রেখা মাপা, আর net (খোলা নকশা)।
 
 **বাস্তব উদাহরণ:** একটা ত্রিভুজাকার জমির তিন দিকের মাপ জানা থাকলে ঠিক আকৃতিটা কাগজে আঁকা যায়।
 
@@ -3658,7 +3658,7 @@ Make a property-sorting card game: cards with properties ("diagonals equal", "on
 
 ### Key facts
 - Construction arcs **must be visible** — rubbing them out loses marks. [learn]
-- Perpendicular bisector and angle bisector constructions are **not** required in 4024.
+- Perpendicular bisector and angle bisector constructions are **not** required in 0580.
 
 ### Worked examples
 #### Example 1
@@ -3827,7 +3827,7 @@ Two similar triangles have corresponding sides 4 cm and 10 cm. The smaller has a
 >>>
 \(k = \frac{10}{4} = 2.5\); area factor \(k^2 = 6.25\). Larger area \(= 12 \times 6.25 = 75\) cm².
 
-#### Example 2 — Volume to length (Paper 2)
+#### Example 2 — Volume to length (Paper 4)
 Two similar bottles have volumes 512 cm³ and 1728 cm³. The smaller is 16 cm tall. Find the height of the larger.
 >>>
 Volume factor \(\frac{1728}{512} = 3.375\). Length factor \(k = \sqrt[3]{3.375} = 1.5\). Height \(= 16 \times 1.5 = 24\) cm.
@@ -4480,10 +4480,10 @@ Cut a parallelogram from paper, cut off the triangle at one end and slide it to 
 ### Key facts
 - Circle area and circumference formulas are on the formula sheet. [given]
 - Arc and sector use the fraction \(\frac{\theta}{360}\) of those formulas. [learn]
-- Use the calculator π key or 3.142 in Paper 2. [learn]
+- Use the calculator π key or 3.142 in Paper 4. [learn]
 
 ### Worked examples
-#### Example 1 — Paper 2
+#### Example 1 — Paper 4
 A sector has radius 9 cm and angle 80°. Find (a) its area (b) its perimeter.
 >>>
 (a) \(\frac{80}{360} \times \pi \times 81 = 56.5\) cm² (3 s.f.)
@@ -4913,7 +4913,7 @@ Make him write the three-line layout every time: **label → formula → substit
 - Pythagoras
 = TOA.
 
-## m6.3 Non-right-angled triangles
+## m6.5 Non-right-angled triangles
 
 ### Teacher guide (বাংলা)
 **সহজ কথায়:** সমকোণ না থাকলে SOH CAH TOA চলে না — তখন **sine rule** বা **cosine rule** (দুটোই formula sheet-এ আছে)। আসল দক্ষতা হলো **কোনটা ব্যবহার করবো** তা বোঝা।
@@ -5016,7 +5016,7 @@ Give him 10 triangle diagrams with no numbers to calculate — he only writes "s
 - 120°
 = 180 − 30.
 
-## m6.4 Pythagoras and trigonometry in 3D
+## m6.6 Pythagoras' theorem and trigonometry in 3D
 
 ### Teacher guide (বাংলা)
 **সহজ কথায়:** 3D আকৃতির ভেতর থেকে একটা **সমকোণী ত্রিভুজ খুঁজে বের করে আলাদা করে 2D-তে আঁকো**, তারপর পিথাগোরাস বা SOH CAH TOA।

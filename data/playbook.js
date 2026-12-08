@@ -14,7 +14,7 @@ A short, practical guide for running each class and using this system. Everythin
 | 50–57 | **Exit check** | He does the *Quick check quiz* on his student page — the score reaches your tracker automatically. |
 | 57–60 | **Log it** | Click *Log lesson*, tick the topics, set homework. |
 
-**Golden rule:** he must write working for every step. In Cambridge Maths, if a question asks for working, the syllabus says full marks cannot be gained without clearly showing the method — even with a correct final answer.
+**Golden rule:** he must write working for every step. In Cambridge Maths, if a question asks for working, full marks cannot be gained without clearly showing the method — even with a correct final answer.
 
 ## 2. What the progress stages mean
 
@@ -41,16 +41,16 @@ When you mark a test, split the lost marks into reasons. After a few weeks the "
 - **Units / accuracy / s.f.** → drill the accuracy rules (below).
 - **Ran out of time / Not attempted** → timed practice, start with easier questions.
 
-## 4. Mathematics 4024 — exam rules to drill from day one
+## 4. IGCSE Mathematics 0580 (Extended) — exam rules to drill from day one
 
-- **Two papers, both 2 hours, 100 marks each, 50% each.** Paper 1 has no calculator; Paper 2 needs a scientific calculator.
-- **Formula sheet** is printed in both papers: triangle area (½bh and ½ab sin C), circle area and circumference, curved surface area of cylinder and cone, surface area of sphere, volumes of prism, pyramid, cylinder, cone, sphere, the quadratic formula, sine rule and cosine rule.
-- **Not given — must be memorised:** Pythagoras' theorem, sin/cos/tan ratios, speed = distance ÷ time, all percentage and interest methods, and anything the syllabus does not say is given. In the notes these are marked [learn]; formulas on the sheet are marked [given].
-- **Accuracy in Paper 2:** non-exact answers to **3 significant figures**, angles in degrees to **1 decimal place**, unless the question says otherwise. Do not round in the middle of working. Use the calculator π key or 3.142.
-- **"Show that"** questions: show every step and work to at least one more figure of accuracy than the answer you are showing.
+- **Two papers, 2 hours each, 100 marks each, 50% each.** **Paper 2** has no calculator; **Paper 4** needs a scientific calculator. Extended grades run A* to E.
+- **Formula list** (page 2 of both papers): triangle area ½bh, circle area and circumference, curved surface area of cylinder and cone, surface area of sphere, volumes of prism, pyramid, cylinder, cone and sphere, the quadratic formula, sine rule, cosine rule and area = ½ab sin C.
+- **Not given — must be memorised:** Pythagoras' theorem, SOH CAH TOA, speed = distance ÷ time, parallelogram and trapezium areas, all percentage and interest methods, arc/sector fractions, exact trig values. In the notes these are marked [learn]; formulas on the list are marked [given].
+- **Accuracy (Paper 4):** non-exact answers to **3 significant figures**, angles to **1 decimal place**, unless the question says otherwise. Do not round until the final answer. Use the π key or 3.142.
+- **"Show that"** questions: show every step; work to more accuracy than the value you are showing.
 - **Equipment:** ruler, compasses, protractor for both papers.
 
-### Maths command words (from the 4024 syllabus)
+### Maths command words
 
 | Command word | What it asks for |
 |---|---|
@@ -68,15 +68,18 @@ When you mark a test, split the lost marks into reasons. After a few weeks the "
 | Write | give an answer in a specific form |
 | Write down | give an answer without significant working |
 
-## 5. Sciences (5054, 5070, 5090) — paper structure
+## 5. IGCSE Computer Science 0478 — paper structure
 
-Each science has the same structure: Paper 1 Multiple Choice (1 h, 40 marks, 30%), Paper 2 Theory (1 h 45 min, 80 marks, 50%), and either Paper 3 Practical Test (1 h 30 min) or Paper 4 Alternative to Practical (1 h), 40 marks, 20%. Experimental skills (AO3) are worth 20%, so practise reading scales, tables, graphs and planning questions — not just theory.
+- **Paper 1 Computer Systems** (topics 1–6) and **Paper 2 Algorithms, Programming and Logic** (topics 7–10): each 1 h 45 min, 75 marks, 50%, **no calculator**.
+- Paper 2 ends with a **15-mark scenario question** answered in pseudocode or in Python, Visual Basic or Java — practise one every week in the final year.
+- **Logic gates:** use the standard symbols; NOT has one input, every other gate has two; circuits have at most three inputs; draw the circuit for the statement as given (do not simplify).
 
-## 6. Computer Science 2210 — paper structure
+## 6. Using the book chapters
 
-Paper 1 Computer Systems (topics 1–6) and Paper 2 Algorithms, Programming and Logic (topics 7–10): each 1 h 45 min, 75 marks, 50%, no calculator. Paper 2 ends with a 15-mark unseen scenario question written in pseudocode or Python, Visual Basic or Java — practise one every week once programming starts.
+- **Teach → Book chapters** follows the coursebook order (Maths: Morrison & Hamshaw 3rd ed.; CS: Watson & Williams 2nd ed.). Chapters marked **full lessons** have lesson-by-lesson plans with explanations, worked examples, graded exercises with full solutions, a Bangla teacher guide, an easy start for the student, interactive tools and an exit quiz.
+- The **Course plan** page shows the schedule to 2028 with live progress bars from the tracker.
 
-## 7. A simple year plan
+## 7. A simple year plan (see the Course plan page for dates)
 
 1. **Teach phase:** cover topics in syllabus order (the dashboard's "Teach next" list). One short topic test after each unit.
 2. **Topical past papers:** once a unit is taught, give him past-paper questions *on that unit only*. Record them as "Past paper" with the topics ticked.
@@ -85,8 +88,8 @@ Paper 1 Computer Systems (topics 1–6) and Paper 2 Algorithms, Programming and 
 
 ## 8. Using the student link
 
-- Send him his personal link once (Dashboard → *Copy student link*). He bookmarks it — no password.
-- To send one topic, open it in *Teach* and click *Copy topic link for student*.
+- Each student has a link made from his name, e.g. **yoursite.pages.dev/rafid** (Dashboard → *Copy student link*). He bookmarks it — no password.
+- To send one chapter or topic, open it in *Teach* and click *Copy chapter link* / *Copy topic link*.
 - To send one material (video, PDF, HTML practice page), use its own *Copy link* button.
-- If a link is ever shared with the wrong person, open the student → *Edit* → *Make a new student link*. The old link stops working; his progress is kept.
+- The link is easy to guess, so use a first name or nickname. To change it, open the student → *Edit* → *Student link*; the old link stops working and his progress is kept. You can also untick "Show his progress" if you want his page to show notes only.
 `;

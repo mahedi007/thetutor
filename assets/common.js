@@ -214,6 +214,75 @@
     el.querySelectorAll('.quiz-mount').forEach((m) => O.mountQuiz(m, O.parseQuiz(quizzes[+m.dataset.q].body), opts.onQuiz));
   };
 
+  /* ---------- chapter documents (elaborate lesson plans) ----------
+     Markdown plus blocks:
+       :::teacher  (Bangla teacher guide, hidden from students)   :::easy   :::key [title]   :::tip [title]
+       :::mistake  :::objectives  :::resources  :::note [title]   :::example [title]
+       :::solution [title]  (collapsible)   :::answer (always open)   :::quiz (quiz syntax)
+       close any block with a line containing only :::
+     Widgets on their own line:  {{widget name optional-argument}} */
+  const docCache = {};
+  O.loadDoc = async function (subject, file) {
+    const k = subject + '/' + file;
+    if (docCache[k] !== undefined) return docCache[k];
+    try { const r = await fetch(`/content/${subject}/${file}.md`, { cache: 'no-cache' }); docCache[k] = r.ok ? await r.text() : null; }
+    catch { docCache[k] = null; }
+    return docCache[k];
+  };
+  function parseBlocks(md) {
+    const root = { type: 'root', kids: [] }, stack = [root];
+    let buf = [];
+    const flush = () => { if (buf.length) { stack[stack.length - 1].kids.push(buf.join('\n')); buf = []; } };
+    for (const line of md.replace(/\r/g, '').split('\n')) {
+      const open = line.match(/^:::\s*([a-z-]+)\s*(.*)$/i);
+      if (/^:::\s*$/.test(line)) { flush(); if (stack.length > 1) { const n = stack.pop(); stack[stack.length - 1].kids.push(n); } continue; }
+      if (open) { flush(); stack.push({ type: open[1].toLowerCase(), title: open[2].trim(), kids: [] }); continue; }
+      buf.push(line);
+    }
+    flush();
+    while (stack.length > 1) { const n = stack.pop(); stack[stack.length - 1].kids.push(n); }
+    return root;
+  }
+  const widgetize = (t) => t.replace(/^\{\{widget\s+([\w-]+)\s*(.*?)\}\}\s*$/gm, (m, n, a) => `\n<div class="widget" data-w="${O.h(n)}" data-arg="${O.h(a)}"></div>\n`);
+  O.renderDoc = function (el, md, opts = {}) {
+    const quizzes = [];
+    const H = O.h;
+    const render = (node) => node.kids.map((k) => {
+      if (typeof k === 'string') return O.md(widgetize(k));
+      const inner = () => render(k);
+      const t = k.title;
+      switch (k.type) {
+        case 'teacher': return opts.teacher ? `<div class="sec-card tip bn"><h3>👨‍🏫 ${H(t || 'Teacher guide — বাংলায়')} <span class="tiny">(only you see this)</span></h3>${inner()}</div>` : '';
+        case 'easy': return `<div class="sec-card easy"><h3>🟢 ${H(t || 'Easy start — the simple version')}</h3>${inner()}</div>`;
+        case 'key': return `<div class="sec-card key"><h3>📐 ${H(t || 'Key facts and formulas')}</h3>${inner()}</div>`;
+        case 'tip': return `<div class="sec-card key"><h3>🎯 ${H(t || 'Exam tip')}</h3>${inner()}</div>`;
+        case 'mistake': return `<div class="sec-card mist"><h3>⚠️ ${H(t || 'Common mistakes')}</h3>${inner()}</div>`;
+        case 'objectives': return `<div class="sec-card out"><h3>🎯 ${H(t || 'By the end of this lesson he can')}</h3>${inner()}</div>`;
+        case 'resources': return `<div class="sec-card"><h3>🎬 ${H(t || 'Videos, practice and interactive tools')}</h3>${inner()}</div>`;
+        case 'note': return `<div class="sec-card"><h3>${H(t || 'Note')}</h3>${inner()}</div>`;
+        case 'example': return `<div class="ex"><h4>${O.mdInline(t || 'Example')}</h4>${inner()}</div>`;
+        case 'solution': return `<details class="sol"><summary>${O.mdInline(t || 'Show full solution')}</summary>${inner()}</details>`;
+        case 'answer': return `<div class="sol">${inner()}</div>`;
+        case 'quiz': quizzes.push(k.kids.filter((x) => typeof x === 'string').join('\n')); return `<div class="sec-card"><h3>✅ ${H(t || 'Exit quiz')}</h3><div class="quiz-mount" data-q="${quizzes.length - 1}"></div></div>`;
+        default: return `<div class="sec-card"><h3>${H(t || k.type)}</h3>${inner()}</div>`;
+      }
+    }).join('');
+    el.innerHTML = `<div class="notes md doc">${render(parseBlocks(md))}</div>`;
+    // table of contents from lesson headings
+    const heads = [...el.querySelectorAll('.doc > h2')];
+    heads.forEach((hd, i) => (hd.id = 'sec-' + i));
+    if (heads.length > 2) {
+      const toc = document.createElement('div');
+      toc.className = 'sec-card toc';
+      toc.innerHTML = `<h3>📚 In this chapter</h3><ol>${heads.map((hd, i) => `<li><a href="#" data-sec="${i}">${H(hd.textContent)}</a></li>`).join('')}</ol>`;
+      const first = el.querySelector('.doc > h2');
+      first.parentNode.insertBefore(toc, first);
+      toc.querySelectorAll('a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth' }); }));
+    }
+    el.querySelectorAll('.quiz-mount').forEach((m) => O.mountQuiz(m, O.parseQuiz(quizzes[+m.dataset.q]), opts.onQuiz));
+    if (window.OLTW) window.OLTW.mount(el);
+  };
+
   // Full / Easy switch. key = storage key; onChange(mode)
   O.modeSwitch = function (key, onChange, def = 'full') {
     let mode = def;

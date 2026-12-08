@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/*", "/m/*", "/s/*"],
-  "exclude": []
+  "include": ["/*"],
+  "exclude": ["/", "/index.html", "/student", "/student.html", "/assets/*", "/data/*", "/content/*", "/favicon.ico"]
 }

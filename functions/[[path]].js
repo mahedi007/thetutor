@@ -9,7 +9,7 @@ let schemaReady = false;
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS students (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, token TEXT UNIQUE NOT NULL,
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, token TEXT UNIQUE NOT NULL, slug TEXT,
     subjects TEXT DEFAULT '[]', target TEXT DEFAULT '', notes TEXT DEFAULT '',
     exam_session TEXT DEFAULT '', show_progress INTEGER DEFAULT 1,
     created_at TEXT DEFAULT (datetime('now')))`,
@@ -44,7 +44,24 @@ const SCHEMA = [
 async function ensureSchema(env) {
   if (schemaReady) return;
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
+  // upgrade older databases: add the slug column used for name links (/rafid)
+  try { await env.DB.prepare('ALTER TABLE students ADD COLUMN slug TEXT').run(); } catch (e) { /* already exists */ }
+  await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_students_slug ON students(slug)').run();
+  const missing = await env.DB.prepare("SELECT id,name FROM students WHERE slug IS NULL OR slug=''").all();
+  for (const r of missing.results) await env.DB.prepare('UPDATE students SET slug=? WHERE id=?').bind(await uniqueSlug(env, slugify(r.name)), r.id).run();
   schemaReady = true;
+}
+
+const RESERVED = new Set(['api', 'm', 's', 'assets', 'data', 'content', 'functions', 'student', 'index', 'admin', 'login', 'logout', 'favicon', 'robots', 'teacher', 'dashboard']);
+function slugify(name) {
+  const s = String(name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return s.length >= 2 ? s : 'student';
+}
+async function uniqueSlug(env, base, exceptId = '') {
+  let slug = RESERVED.has(base) ? base + '-1' : base, n = 2;
+  while (await env.DB.prepare('SELECT id FROM students WHERE slug=? AND id<>?').bind(slug, exceptId).first()) slug = `${base}-${n++}`;
+  return slug;
 }
 
 /* ---------- helpers ---------- */
@@ -133,8 +150,8 @@ export async function onRequest(context) {
   const path = url.pathname;
   const method = request.method;
 
-  // Student portal pretty URL  /s/<token>  -> student.html
-  if (path.startsWith('/s/')) {
+  // Student portal: /<name-slug>  (e.g. /rafid)  or the older private form /s/<token>  -> student.html
+  if (path.startsWith('/s/') || /^\/[a-z0-9][a-z0-9-]{1,39}\/?$/.test(path) && !RESERVED.has(path.replace(/\//g, ''))) {
     return env.ASSETS.fetch(new Request(new URL('/student', url), request));
   }
 
@@ -192,7 +209,7 @@ export async function onRequest(context) {
 
     /* ---- public student endpoints ---- */
     if (seg[0] === 's' && seg[1]) {
-      const st = await env.DB.prepare('SELECT * FROM students WHERE token=?').bind(seg[1]).first();
+      const st = await env.DB.prepare('SELECT * FROM students WHERE slug=? OR token=?').bind(seg[1].toLowerCase(), seg[1]).first();
       if (!st) return bad('This link is not valid any more. Ask your teacher for a new one.', 404);
       if (seg[2] === 'quiz' && method === 'POST') {
         const b = await body(request);
@@ -235,9 +252,11 @@ export async function onRequest(context) {
         const b = await body(request);
         if (!str(b.name).trim()) return bad('Name is required');
         const sid = rid(10), token = rid(16);
-        await env.DB.prepare(`INSERT INTO students (id,name,token,subjects,target,notes,exam_session,show_progress) VALUES (?,?,?,?,?,?,?,?)`)
-          .bind(sid, str(b.name, 100).trim(), token, arr(b.subjects), str(b.target, 200), str(b.notes), str(b.exam_session, 40), b.show_progress === false ? 0 : 1).run();
-        return json({ id: sid, token });
+        const wanted = slugify(b.slug || b.name);
+        const slug = await uniqueSlug(env, wanted);
+        await env.DB.prepare(`INSERT INTO students (id,name,token,slug,subjects,target,notes,exam_session,show_progress) VALUES (?,?,?,?,?,?,?,?,?)`)
+          .bind(sid, str(b.name, 100).trim(), token, slug, arr(b.subjects), str(b.target, 200), str(b.notes), str(b.exam_session, 40), b.show_progress === false ? 0 : 1).run();
+        return json({ id: sid, token, slug });
       }
       if (id && seg[2] === 'overview' && method === 'GET') {
         const st = await env.DB.prepare('SELECT * FROM students WHERE id=?').bind(id).first();
@@ -256,9 +275,13 @@ export async function onRequest(context) {
       }
       if (id && method === 'PUT') {
         const b = await body(request);
-        await env.DB.prepare('UPDATE students SET name=?,subjects=?,target=?,notes=?,exam_session=?,show_progress=? WHERE id=?')
-          .bind(str(b.name, 100), arr(b.subjects), str(b.target, 200), str(b.notes), str(b.exam_session, 40), b.show_progress ? 1 : 0, id).run();
-        return json({ ok: true });
+        const wanted = slugify(b.slug || b.name);
+        if (RESERVED.has(wanted)) return bad('That link name is reserved. Please choose another.');
+        const clash = await env.DB.prepare('SELECT id FROM students WHERE slug=? AND id<>?').bind(wanted, id).first();
+        if (clash) return bad('Another student already uses the link name “' + wanted + '”.');
+        await env.DB.prepare('UPDATE students SET name=?,slug=?,subjects=?,target=?,notes=?,exam_session=?,show_progress=? WHERE id=?')
+          .bind(str(b.name, 100), wanted, arr(b.subjects), str(b.target, 200), str(b.notes), str(b.exam_session, 40), b.show_progress ? 1 : 0, id).run();
+        return json({ ok: true, slug: wanted });
       }
       if (id && method === 'DELETE') {
         await env.DB.batch([

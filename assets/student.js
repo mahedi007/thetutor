@@ -1,8 +1,9 @@
-/* Student page — opened from the personal link /s/<token>. No login. */
+/* Student page — opened from the personal link /<name> (or older /s/<token>). No login. */
 (function () {
   const { h, fmtDate, STATUS, parseJSON } = OLT;
   const S = window.SYLLABUS, SYL = window.SYL;
-  const token = location.pathname.split('/')[2] || new URLSearchParams(location.search).get('t');
+  const parts = location.pathname.split('/').filter(Boolean);
+  const token = (parts[0] === 's' ? parts[1] : parts[0]) || new URLSearchParams(location.search).get('t');
   const $ = (q, el = document) => el.querySelector(q);
   const app = $('#app');
   let D = null, pmap = {}, tab = 'home';
@@ -15,21 +16,24 @@
       if (!r.ok) throw new Error(D.error);
     } catch (e) { app.innerHTML = `<div class="empty-state"><h2>😕</h2><p>${h(e.message || 'Could not load your page.')}</p></div>`; return; }
     pmap = Object.fromEntries((D.progress || []).map((p) => [p.topic_id, p]));
-    document.title = D.name + ' — O Level study page';
-    const hm = location.hash.match(/topic=([\w.]+)/);
-    if (hm && SYL.byId[hm[1]]) { tab = SYL.byId[hm[1]].subject; render(hm[1]); } else render();
+    D.subjects = (D.subjects || []).filter((k) => S[k]);
+    document.title = D.name + ' — IGCSE study page';
+    const hm = location.hash.match(/topic=([\w.]+)/), hc = location.hash.match(/ch=([a-z]+)-(\d+)/);
+    if (hm && SYL.byId[hm[1]]) { tab = SYL.byId[hm[1]].subject; render({ topic: hm[1] }); }
+    else if (hc && S[hc[1]]) { tab = hc[1]; render({ ch: +hc[2] }); }
+    else render();
   }
 
-  function render(openTopic) {
+  function render(open) {
     const first = D.name.split(' ')[0];
-    app.innerHTML = `<div class="s-head"><div style="max-width:1100px;margin:auto"><div class="tiny" style="color:#c7d2fe">Cambridge O Level · ${h(D.exam_session || '2027')}</div>
+    app.innerHTML = `<div class="s-head"><div style="max-width:1100px;margin:auto"><div class="tiny" style="color:#c7d2fe">Cambridge IGCSE · ${h(D.exam_session || '2028')}</div>
       <h1>Hi ${h(first)} 👋</h1><div style="opacity:.85">Your notes, practice and materials — all in one place.</div></div></div>
       <div class="s-wrap"><div class="s-nav">${[['home', '🏠 Home'], ...D.subjects.map((k) => [k, (S[k]?.icon || '') + ' ' + (S[k]?.short || k)]), ['materials', '📎 Materials']]
         .map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${h(l)}</button>`).join('')}</div><div id="body"></div></div>`;
     app.querySelectorAll('.s-nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; history.replaceState(null, '', location.pathname); render(); }));
     if (tab === 'home') home();
     else if (tab === 'materials') materials();
-    else subject(tab, openTopic);
+    else subject(tab, open || {});
   }
 
   const matIcon = (m) => (m.kind === 'html' ? '🧩' : /youtu/.test(m.url || '') ? '🎬' : m.kind === 'file' ? '📄' : '🔗');
@@ -50,42 +54,62 @@
           <div class="heat" style="margin-top:10px">${ids.map((t) => `<div class="cell st${pmap[t]?.status || 0}" style="width:22px;height:22px;font-size:.5rem" title="${h(SYL.byId[t].title)} — ${STATUS[pmap[t]?.status || 0].label}" data-t="${t}"></div>`).join('')}</div></div>`;
       }).join('')}</div><div class="legend">${STATUS.map((s) => `<span><i class="st${s.n}"></i>${s.label}</span>`).join('')}</div>
       <div class="card" style="margin-top:16px"><h3>Recent scores</h3>${recent.length ? `<table><tbody>${recent.map((a) => { const p = Math.round(a.score / a.max * 100); return `<tr><td>${fmtDate(a.date)}</td><td>${S[a.subject]?.short || ''}</td><td>${h(a.title)}</td><td><b style="background:${OLT.evColor(p)};padding:2px 6px;border-radius:6px">${p}%</b></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">Your scores will appear here.</p>'}</div>` : ''}
-      <div class="card" style="margin-top:16px"><h3>How to study with this page</h3><ol class="muted" style="margin:0"><li>Read the notes and the worked examples for the topic we did in class.</li><li>Try every <b>Practice</b> question on paper <i>before</i> opening the solution.</li><li>Do the <b>Quick check quiz</b> — your score is sent to your teacher automatically.</li><li>Wrong answers are good news: write down <i>why</i> it was wrong, then try again in 2–3 days.</li></ol></div>`;
-    el.querySelectorAll('.cell[data-t]').forEach((c) => (c.onclick = () => { tab = SYL.byId[c.dataset.t].subject; render(c.dataset.t); }));
+      <div class="card" style="margin-top:16px"><h3>How to study with this page</h3><ol class="muted" style="margin:0"><li>Open <b>Book chapters</b> for the chapter we did in class — read the lesson and the worked examples.</li><li>Try every <b>Practice</b> question on paper <i>before</i> opening the solution.</li><li>Do the <b>Quick check quiz</b> — your score is sent to your teacher automatically.</li><li>Wrong answers are good news: write down <i>why</i> it was wrong, then try again in 2–3 days.</li></ol></div>`;
+    el.querySelectorAll('.cell[data-t]').forEach((c) => (c.onclick = () => { tab = SYL.byId[c.dataset.t].subject; render({ topic: c.dataset.t }); }));
   }
 
   function materials() {
     $('#body').innerHTML = `<div class="card">${D.materials.length ? D.materials.map(matCard).join('') : '<div class="empty-state">No materials shared yet.</div>'}</div>`;
   }
 
-  async function subject(k, openTopic) {
+  async function subject(k, open = {}) {
     const el = $('#body');
     if (!S[k]) { el.innerHTML = ''; return; }
     const content = await OLT.loadContent(k);
-    const ids = SYL.order[k];
-    let t = openTopic || ids.find((x) => (pmap[x]?.status || 0) >= 1 && (pmap[x]?.status || 0) < 4) || ids[0];
-    el.innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px"><input id="tf" placeholder="Search topics…" style="margin-bottom:6px">
-      ${S[k].units.map((u) => `<div class="tiny" style="font-weight:800;margin:10px 8px 4px">${u.n}. ${h(u.title)}</div>${u.topics.map(([id, title]) => `<a href="#topic=${id}" data-id="${id}" data-q="${h((id + ' ' + title).toLowerCase())}"><span class="id">${D.show_progress ? `<i class="st${pmap[id]?.status || 0}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px"></i>` : ''}${id.replace(/^[a-z]+/, '')}</span><span>${h(title)}</span></a>`).join('')}`).join('')}
-      </aside><section><div id="sw" style="margin-bottom:8px"></div><div id="notes"></div><div id="tm"></div></section></div>`;
-    const sw = OLT.modeSwitch('olt_mode_student', () => show(t), 'easy');
-    $('#sw').appendChild(sw.el);
-    $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); el.querySelectorAll('.topic-list a').forEach((a) => (a.style.display = a.dataset.q.includes(q) ? '' : 'none')); };
-    const show = (id) => {
-      t = id;
-      el.querySelectorAll('.topic-list a').forEach((a) => a.classList.toggle('on', a.dataset.id === id));
-      const meta = OLT.subjectMeta(id);
-      OLT.renderTopic($('#notes'), content[id], meta, {
-        teacher: false,
-        mode: sw.mode,
-        onQuiz: (score, total) => fetch(`/api/s/${encodeURIComponent(token)}/quiz`, { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ subject: k, topic_id: id, score, max: total, title: `Quiz: ${meta.title}` }) }).then(() => OLT.toast('Score sent to your teacher ✔')).catch(() => {})
-      });
-      const mats = D.materials.filter((m) => m.topic_id === id);
-      $('#tm').innerHTML = mats.length ? `<div class="sec-card"><h3>Materials from your teacher</h3>${mats.map(matCard).join('')}</div>` : '';
+    const ids = SYL.order[k], chs = SYL.chapters[k];
+    let view = open.topic ? 'topic' : 'ch';
+    let t = open.topic || ids.find((x) => (pmap[x]?.status || 0) >= 1 && (pmap[x]?.status || 0) < 4) || ids[0];
+    let c = open.ch || (chs.find((x) => x.doc) || chs[0]).n;
+    const dot = (id) => (D.show_progress ? `<i class="st${pmap[id]?.status || 0}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px"></i>` : '');
+    const send = (topicId, title) => (score, total) => fetch(`/api/s/${encodeURIComponent(token)}/quiz`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ subject: k, topic_id: topicId, score, max: total, title }) }).then(() => OLT.toast('Score sent to your teacher ✔')).catch(() => {});
+    function frame() {
+      el.innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px">
+        <div class="mode-switch" style="margin-bottom:8px"><button data-v="ch" class="${view === 'ch' ? 'on' : ''}">📖 Book chapters</button><button data-v="topic" class="${view === 'topic' ? 'on' : ''}">📋 Topics</button></div>
+        <input id="tf" placeholder="Search…" style="margin-bottom:6px">
+        ${view === 'ch' ? chs.map((x) => `<a href="#" data-ch="${x.n}" data-q="${h((x.n + ' ' + x.title).toLowerCase())}"><span class="id">Ch ${x.n}</span><span>${h(x.title)}${x.doc ? ' ⭐' : ''}</span></a>`).join('')
+          : S[k].units.map((u) => `<div class="tiny" style="font-weight:800;margin:10px 8px 4px">${u.n}. ${h(u.title)}</div>${u.topics.map(([id, title]) => `<a href="#" data-id="${id}" data-q="${h((id + ' ' + title).toLowerCase())}"><span class="id">${dot(id)}${id.replace(/^[a-z]+/, '')}</span><span>${h(title)}</span></a>`).join('')}`).join('')}
+        </aside><section><div id="sw" style="margin-bottom:8px"></div><div id="notes"></div><div id="tm"></div></section></div>`;
+      el.querySelectorAll('aside .mode-switch button').forEach((b) => (b.onclick = () => { view = b.dataset.v; frame(); }));
+      $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); el.querySelectorAll('.topic-list a[data-q]').forEach((a) => (a.style.display = a.dataset.q.includes(q) ? '' : 'none')); };
+      el.querySelectorAll('[data-ch]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); c = +a.dataset.ch; history.replaceState(null, '', `#ch=${k}-${c}`); showCh(); }));
+      el.querySelectorAll('[data-id]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); t = a.dataset.id; history.replaceState(null, '', '#topic=' + t); showTopic(); }));
+      if (view === 'ch') showCh(); else showTopic();
+    }
+    const mats = (list) => { const m = D.materials.filter((x) => list.includes(x.topic_id)); $('#tm').innerHTML = m.length ? `<div class="sec-card"><h3>Materials from your teacher</h3>${m.map(matCard).join('')}</div>` : ''; };
+    async function showCh() {
+      el.querySelectorAll('[data-ch]').forEach((a) => a.classList.toggle('on', +a.dataset.ch === c));
+      $('#sw').innerHTML = '';
+      const ch = chs.find((x) => x.n === c) || chs[0];
+      const head = `<div class="notes md"><span class="pill">${h(S[k].code)} · Book chapter ${ch.n}</span><h2 style="margin-top:8px">${h(ch.title)}</h2></div>`;
+      const doc = ch.doc ? await OLT.loadDoc(k, ch.doc) : null;
+      $('#notes').innerHTML = head + '<div id="docb"></div>';
+      if (doc) OLT.renderDoc($('#docb'), doc, { teacher: false, onQuiz: send(ch.topics[0], `Quiz: Chapter ${ch.n}`) });
+      else $('#docb').innerHTML = `<div class="sec-card"><p>Study this chapter with these topic notes:</p><ul>${ch.topics.map((id) => `<li><a href="#" data-go="${id}">${h(SYL.byId[id].title)}</a></li>`).join('')}</ul></div>`;
+      $('#docb').querySelectorAll('[data-go]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); t = a.dataset.go; view = 'topic'; history.replaceState(null, '', '#topic=' + t); frame(); }));
+      mats(ch.topics);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-    el.querySelectorAll('.topic-list a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); history.replaceState(null, '', '#topic=' + a.dataset.id); show(a.dataset.id); }));
-    show(t);
+    }
+    function showTopic() {
+      el.querySelectorAll('[data-id]').forEach((a) => a.classList.toggle('on', a.dataset.id === t));
+      const sw = OLT.modeSwitch('olt_mode_student', () => showTopic(), 'easy');
+      $('#sw').innerHTML = ''; $('#sw').appendChild(sw.el);
+      const meta = OLT.subjectMeta(t);
+      OLT.renderTopic($('#notes'), content[t], meta, { teacher: false, mode: sw.mode, onQuiz: send(t, `Quiz: ${meta.title}`) });
+      mats([t]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    frame();
   }
 
   boot();

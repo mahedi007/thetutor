@@ -37,6 +37,7 @@
       <div class="sec">Teach (chapter notes)</div>
       ${SUBJ.map((k) => `<a href="#/learn/${k}" data-nav="learn-${k}"><i class="dot" style="background:${S[k].color}"></i>${S[k].short} <span class="tiny" style="margin-left:auto">${S[k].code}</span></a>`).join('')}
       <div class="sec">Library</div>
+      <a href="#/plan" data-nav="plan">🗓 Course plan (to 2028)</a>
       <a href="#/materials" data-nav="materials">📎 Study materials</a>
       <a href="#/playbook" data-nav="playbook">🧭 Teaching playbook</a>
       <a href="#/settings" data-nav="settings">⚙️ Settings</a>
@@ -63,7 +64,8 @@
       if (!p[0]) return home();
       if (p[0] === 'new-student') return studentForm();
       if (p[0] === 'st') return studentView(p[1], p[2] || 'dash');
-      if (p[0] === 'learn') return learnView(p[1] || 'maths', p[2]);
+      if (p[0] === 'learn') return learnView(p[1] || 'maths', p[2], p[3]);
+      if (p[0] === 'plan') return planView(p[1]);
       if (p[0] === 'materials') return materialsView();
       if (p[0] === 'playbook') return playbook();
       if (p[0] === 'settings') return settingsView();
@@ -72,7 +74,7 @@
   }
 
   /* ---------- helpers ---------- */
-  const studentLink = (s) => `${location.origin}/s/${s.token}`;
+  const studentLink = (s) => `${location.origin}/${s.slug || 's/' + s.token}`;
   async function copy(text, msg = 'Link copied') {
     try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('Copy this link:', text); }
   }
@@ -111,7 +113,7 @@
     }
     const cards = await Promise.all(state.students.map(async (s) => {
       const ov = await api(`students/${s.id}/overview`);
-      const subs = parseJSON(s.subjects, []);
+      const subs = parseJSON(s.subjects, []).filter((x) => S[x]);
       const total = subs.reduce((n, k) => n + (SYL.order[k]?.length || 0), 0);
       const taught = ov.progress.filter((p) => p.status >= 1 && subs.includes(SYL.byId[p.topic_id]?.subject)).length;
       const secure = ov.progress.filter((p) => p.status >= 4).length;
@@ -138,26 +140,24 @@
     const subs = st ? parseJSON(st.subjects, []) : SUBJ.slice();
     view().innerHTML = `<form class="card" style="max-width:640px" id="sf"><h2>${st ? 'Edit' : 'Add'} student</h2>
       <label>Name</label><input name="name" required value="${h(st?.name || '')}">
+      <label>Student link</label><div class="row" style="gap:4px;flex-wrap:nowrap"><span class="tiny" style="white-space:nowrap">${location.host}/</span><input name="slug" placeholder="rafid" value="${h(st?.slug || '')}" pattern="[a-z0-9][a-z0-9-]{1,39}" title="small letters, numbers and dashes"></div>
+      <div class="tiny">Leave empty to make it from the name. Anyone who knows this link can open his page, so use a first name or nickname you're happy to share.</div>
       <label>Subjects</label>${SUBJ.map((k) => `<label class="check"><input type="checkbox" name="subjects" value="${k}" ${subs.includes(k) ? 'checked' : ''}> ${S[k].name} (${S[k].code})</label>`).join('')}
-      <label>Exam session</label><input name="exam_session" placeholder="e.g. May/June 2027" value="${h(st?.exam_session || '')}">
-      <label>Target grades</label><input name="target" placeholder="e.g. A* Maths, A Physics" value="${h(st?.target || '')}">
+      <label>Exam session</label><input name="exam_session" placeholder="e.g. May/June 2028" value="${h(st?.exam_session || '')}">
+      <label>Target grades</label><input name="target" placeholder="e.g. A* Maths, A* Computer Science" value="${h(st?.target || '')}">
       <label>Private notes (only you see these)</label><textarea name="notes">${h(st?.notes || '')}</textarea>
       <label class="check"><input type="checkbox" name="show_progress" ${!st || st.show_progress ? 'checked' : ''}> Show his progress, scores and homework on his student page</label>
-      <div class="row" style="margin-top:16px"><button class="btn primary">${st ? 'Save' : 'Create student'}</button>${st ? `<button type="button" class="btn" id="rot">🔄 Make a new student link</button><button type="button" class="btn danger" id="del">Delete student</button>` : ''}</div></form>`;
+      <div class="row" style="margin-top:16px"><button class="btn primary">${st ? 'Save' : 'Create student'}</button>${st ? `<button type="button" class="btn danger" id="del">Delete student</button>` : ''}</div></form>`;
     const f = $('#sf');
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const body = { name: f.name.value, subjects: checked(f, 'subjects'), exam_session: f.exam_session.value, target: f.target.value, notes: f.notes.value, show_progress: f.show_progress.checked };
-      if (st) { await api('students/' + st.id, { method: 'PUT', body }); toast('Saved'); }
-      else { const r = await api('students', { method: 'POST', body }); st = { id: r.id }; toast('Student created'); }
+      const body = { name: f.name.value, slug: f.slug.value.trim().toLowerCase(), subjects: checked(f, 'subjects'), exam_session: f.exam_session.value, target: f.target.value, notes: f.notes.value, show_progress: f.show_progress.checked };
+      try {
+        if (st) { await api('students/' + st.id, { method: 'PUT', body }); toast('Saved'); }
+        else { const r = await api('students', { method: 'POST', body }); st = { id: r.id }; toast('Student created — link: /' + r.slug); }
+      } catch (err) { alert(err.message); return; }
       state.students = await api('students'); navStudents();
       location.hash = '#/st/' + st.id;
-    };
-    if (st) $('#rot').onclick = async () => {
-      if (!confirm('Create a new link? The old link will stop working immediately.')) return;
-      const r = await api(`students/${st.id}/rotate`, { method: 'POST' });
-      state.students = await api('students'); navStudents();
-      copy(`${location.origin}/s/${r.token}`, 'New link created and copied');
     };
     if (st) $('#del').onclick = async () => {
       if (!confirm(`Delete ${st.name} and ALL his progress records? This cannot be undone.`)) return;
@@ -174,7 +174,7 @@
     setNav('st-' + id, `<a href="#/">Dashboard</a> › ${h(st.name)}`);
     state.ov = await api(`students/${id}/overview`);
     const ov = state.ov;
-    ov.subs = parseJSON(ov.student.subjects, []);
+    ov.subs = parseJSON(ov.student.subjects, []).filter((x) => S[x]);
     ov.ev = OLT.evidence(ov.assessments);
     ov.pmap = Object.fromEntries(ov.progress.map((p) => [p.topic_id, p]));
     const tabs = [['dash', 'Dashboard'], ['topics', 'Topic tracker'], ['tests', 'Scores & tests'], ['lessons', 'Lessons & homework'], ['report', 'Progress report']];
@@ -440,49 +440,115 @@
       <h3>Recent lessons</h3><ul>${ov.lessons.slice(0, 8).map((l) => `<li>${fmtDate(l.date)} — ${S[l.subject]?.short}: ${parseJSON(l.topic_ids, []).map((t) => h(SYL.byId[t]?.title || t)).join(', ') || h(l.summary)}</li>`).join('') || '<li class="muted">None yet.</li>'}</ul></div>`;
   }
 
-  /* ---------- teach / chapter notes ---------- */
-  async function learnView(k, t) {
+  /* ---------- teach: book chapters + syllabus topics ---------- */
+  const chapterStatus = (ov, topics) => {
+    if (!ov) return null;
+    const pm = Object.fromEntries(ov.progress.map((p) => [p.topic_id, p.status]));
+    const v = topics.map((t) => pm[t] || 0);
+    return { avg: v.reduce((a, b) => a + b, 0) / v.length, taught: v.filter((x) => x >= 1).length, secure: v.filter((x) => x >= 4).length, n: v.length };
+  };
+  async function learnView(k, a, b) {
     if (!S[k]) k = 'maths';
     setNav('learn-' + k, `Teach › ${S[k].name} (${S[k].code})`);
     const content = await OLT.loadContent(k);
+    const chs = SYL.chapters[k];
+    const mode = a === 'ch' || !a ? 'ch' : 'topic';
+    const chN = mode === 'ch' ? Number(b) || (chs.find((c) => c.doc) || chs[0]).n : null;
+    const t = mode === 'topic' ? a : null;
     const ids = SYL.order[k];
-    if (!t) t = ids[0];
-    const covered = ids.filter((id) => content[id]).length;
-    view().innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px">
-      <div class="tiny" style="padding:4px 8px">${h(S[k].version)} · notes for ${covered}/${ids.length} topics · <a href="${S[k].pdf}" target="_blank">syllabus PDF</a></div>
-      <input id="tf" placeholder="Search topics…" style="margin:6px 0">
-      ${S[k].units.map((u) => `<div class="tiny" style="font-weight:800;margin:10px 8px 4px">${u.n}. ${h(u.title)}</div>${u.topics.map(([id, title]) => `<a href="#/learn/${k}/${id}" class="${id === t ? 'on' : ''}" data-q="${h((id + ' ' + title).toLowerCase())}"><span class="id">${id.replace(/^[a-z]+/, '')}</span><span>${h(title)}${content[id] ? '' : ' <span class="tiny">(outline)</span>'}</span></a>`).join('')}`).join('')}
-      </aside><section><div class="card no-print" style="padding:12px;margin-bottom:6px"><div class="row" id="tact"></div></div><div id="notes"></div><div id="tmats"></div></section></div>`;
-    $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); view().querySelectorAll('.topic-list a[data-q]').forEach((a) => (a.style.display = a.dataset.q.includes(q) ? '' : 'none')); };
-    const meta = OLT.subjectMeta(t);
-    const sw = OLT.modeSwitch('olt_mode_teacher', (mode) => OLT.renderTopic($('#notes'), content[t], meta, { teacher: true, mode }));
-    OLT.renderTopic($('#notes'), content[t], meta, { teacher: true, mode: sw.mode });
-    // quick actions
     const studs = state.students.filter((s) => parseJSON(s.subjects, []).includes(k));
-    const i = ids.indexOf(t);
-    $('#tact').innerHTML = `${i > 0 ? `<a class="btn sm" href="#/learn/${k}/${ids[i - 1]}">← Prev</a>` : ''}${i < ids.length - 1 ? `<a class="btn sm" href="#/learn/${k}/${ids[i + 1]}">Next →</a>` : ''}
-      <span class="spacer"></span>${studs.length ? `<select id="ss" style="width:auto">${studs.map((s) => `<option value="${s.id}">${h(s.name)}</option>`).join('')}</select>
-      <button class="btn sm" id="mt">✔ Mark taught</button><button class="btn sm" id="sl">🔗 Copy topic link for student</button>` : ''}
-      <button class="btn sm" id="am">📎 Add material here</button><button class="btn sm" onclick="window.print()">🖨 Print</button>`;
-    $('#tact').prepend(sw.el);
-    if (studs.length) {
-      $('#mt').onclick = async () => {
-        const sid = $('#ss').value;
-        const ov = await api(`students/${sid}/overview`);
-        const p = ov.progress.find((x) => x.topic_id === t);
-        if (p && p.status >= 1) return toast('Already ' + STATUS[p.status].label);
-        await api('progress', { method: 'PUT', body: { student_id: sid, topic_id: t, status: 1 } });
-        toast('Marked as Taught');
-      };
-      $('#sl').onclick = () => copy(`${studentLink(studs.find((s) => s.id === $('#ss').value))}#topic=${t}`);
+    view().innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px">
+      <div class="mode-switch" style="margin:2px 0 8px"><button class="${mode === 'ch' ? 'on' : ''}" data-v="ch">📖 Book chapters</button><button class="${mode === 'topic' ? 'on' : ''}" data-v="topic">📋 Syllabus topics</button></div>
+      <div class="tiny" style="padding:2px 8px 6px">${h(S[k].version)} · <a href="${S[k].pdf}" target="_blank">syllabus page</a></div>
+      <input id="tf" placeholder="Search…" style="margin:0 0 6px">
+      ${mode === 'ch'
+        ? `<div class="tiny" style="padding:0 8px 6px">${h(S[k].book.title)}</div>` + chs.map((c) => `<a href="#/learn/${k}/ch/${c.n}" class="${c.n === chN ? 'on' : ''}" data-q="${h((c.n + ' ' + c.title).toLowerCase())}"><span class="id">Ch ${c.n}</span><span>${h(c.title)} ${c.doc ? '<span class="tag" style="background:#dcfce7;color:#166534">full lessons</span>' : ''}</span></a>`).join('')
+        : S[k].units.map((u) => `<div class="tiny" style="font-weight:800;margin:10px 8px 4px">${u.n}. ${h(u.title)}</div>${u.topics.map(([id, title]) => `<a href="#/learn/${k}/${id}" class="${id === t ? 'on' : ''}" data-q="${h((id + ' ' + title).toLowerCase())}"><span class="id">${id.replace(/^[a-z]+/, '')}</span><span>${h(title)}${content[id] ? '' : ' <span class="tiny">(outline)</span>'}</span></a>`).join('')}`).join('')}
+      </aside><section><div class="card no-print" style="padding:12px;margin-bottom:6px"><div class="row" id="tact"></div></div><div id="notes"></div><div id="tmats"></div></section></div>`;
+    view().querySelectorAll('aside .mode-switch button').forEach((bt) => (bt.onclick = () => (location.hash = bt.dataset.v === 'ch' ? `#/learn/${k}/ch` : `#/learn/${k}/${ids[0]}`)));
+    $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); view().querySelectorAll('.topic-list a[data-q]').forEach((x) => (x.style.display = x.dataset.q.includes(q) ? '' : 'none')); };
+    const studSel = studs.length ? `<select id="ss" style="width:auto">${studs.map((s) => `<option value="${s.id}">${h(s.name)}</option>`).join('')}</select>` : '';
+    let topicsHere;
+
+    if (mode === 'ch') {
+      const c = chs.find((x) => x.n === chN) || chs[0];
+      topicsHere = c.topics;
+      const i = chs.indexOf(c);
+      $('#tact').innerHTML = `${i > 0 ? `<a class="btn sm" href="#/learn/${k}/ch/${chs[i - 1].n}">← Ch ${chs[i - 1].n}</a>` : ''}${i < chs.length - 1 ? `<a class="btn sm" href="#/learn/${k}/ch/${chs[i + 1].n}">Ch ${chs[i + 1].n} →</a>` : ''}
+        <span class="spacer"></span>${studSel}${studs.length ? `<button class="btn sm" id="mt">✔ Mark chapter taught</button><button class="btn sm" id="sl">🔗 Copy chapter link for student</button>` : ''}
+        ${c.doc ? '<button class="btn sm" id="xs">⤵ Open all solutions</button>' : ''}<button class="btn sm" id="am">📎 Add material</button><button class="btn sm" onclick="window.print()">🖨 Print</button>`;
+      const head = `<div class="row"><span class="pill">${h(S[k].code)} · ${h(S[k].book.title.split(',')[0])}</span></div><h2 style="margin-top:8px">Chapter ${c.n} — ${h(c.title)}</h2>
+        <div class="sec-card out"><h3>Syllabus topics in this chapter</h3><div class="row" style="gap:6px">${c.topics.map((id) => `<a class="tag" href="#/learn/${k}/${id}">${id.replace(/^[a-z]+/, '')} ${h(SYL.byId[id].title)}</a>`).join('')}</div><p class="tiny" style="margin-bottom:0">${h(S[k].book.note)}</p></div>`;
+      const doc = c.doc ? await OLT.loadDoc(k, c.doc) : null;
+      $('#notes').innerHTML = `<div class="notes md">${head}</div><div id="docbody"></div>`;
+      if (doc) OLT.renderDoc($('#docbody'), doc, { teacher: true });
+      else $('#docbody').innerHTML = `<div class="sec-card"><p>The full lesson-by-lesson plan for this chapter is in a later batch. Meanwhile, teach from the topic notes (each has a Bangla guide, easy version, worked examples, practice with solutions and a quiz):</p><ul>${c.topics.map((id) => `<li><a href="#/learn/${k}/${id}">${id.replace(/^[a-z]+/, '')} ${h(SYL.byId[id].title)}</a>${content[id] ? '' : ' <span class="tiny">(outline only so far)</span>'}</li>`).join('')}</ul></div>`;
+      if ($('#xs')) $('#xs').onclick = () => { const all = view().querySelectorAll('details.sol'); const open = [...all].some((d) => !d.open); all.forEach((d) => (d.open = open)); $('#xs').textContent = open ? '⤴ Close all solutions' : '⤵ Open all solutions'; };
+      if (studs.length) {
+        $('#mt').onclick = async () => {
+          const sid = $('#ss').value; const ov = await api(`students/${sid}/overview`);
+          let n = 0;
+          for (const id of c.topics) { const p = ov.progress.find((x) => x.topic_id === id); if (!p || !p.status) { await api('progress', { method: 'PUT', body: { student_id: sid, topic_id: id, status: 1, confidence: p?.confidence || 0, note: p?.note || '' } }); n++; } }
+          toast(n ? `${n} topic(s) marked as Taught` : 'Already taught');
+        };
+        $('#sl').onclick = () => copy(`${studentLink(studs.find((s) => s.id === $('#ss').value))}#ch=${k}-${c.n}`);
+      }
+      $('#am').onclick = () => materialModal({ subject: k, topic_id: c.topics[0] }, () => learnView(k, 'ch', c.n));
+    } else {
+      topicsHere = [t];
+      const meta = OLT.subjectMeta(t);
+      if (!meta) { location.hash = `#/learn/${k}/ch`; return; }
+      const sw = OLT.modeSwitch('olt_mode_teacher', (md) => OLT.renderTopic($('#notes'), content[t], meta, { teacher: true, mode: md }));
+      OLT.renderTopic($('#notes'), content[t], meta, { teacher: true, mode: sw.mode });
+      const i = ids.indexOf(t);
+      const inCh = chs.filter((c) => c.topics.includes(t)).map((c) => `<a class="btn sm" href="#/learn/${k}/ch/${c.n}">📖 Book ch ${c.n}</a>`).join('');
+      $('#tact').innerHTML = `${i > 0 ? `<a class="btn sm" href="#/learn/${k}/${ids[i - 1]}">← Prev</a>` : ''}${i < ids.length - 1 ? `<a class="btn sm" href="#/learn/${k}/${ids[i + 1]}">Next →</a>` : ''}${inCh}
+        <span class="spacer"></span>${studSel}${studs.length ? `<button class="btn sm" id="mt">✔ Mark taught</button><button class="btn sm" id="sl">🔗 Copy topic link for student</button>` : ''}
+        <button class="btn sm" id="am">📎 Add material here</button><button class="btn sm" onclick="window.print()">🖨 Print</button>`;
+      $('#tact').prepend(sw.el);
+      if (studs.length) {
+        $('#mt').onclick = async () => {
+          const sid = $('#ss').value; const ov = await api(`students/${sid}/overview`);
+          const p = ov.progress.find((x) => x.topic_id === t);
+          if (p && p.status >= 1) return toast('Already ' + STATUS[p.status].label);
+          await api('progress', { method: 'PUT', body: { student_id: sid, topic_id: t, status: 1 } });
+          toast('Marked as Taught');
+        };
+        $('#sl').onclick = () => copy(`${studentLink(studs.find((s) => s.id === $('#ss').value))}#topic=${t}`);
+      }
+      $('#am').onclick = () => materialModal({ subject: k, topic_id: t }, () => learnView(k, t));
     }
-    $('#am').onclick = () => materialModal({ subject: k, topic_id: t }, () => learnView(k, t));
-    // materials for this topic
     if (!state.materials) state.materials = await api('materials');
-    const mats = state.materials.filter((m) => m.topic_id === t);
-    $('#tmats').innerHTML = mats.length ? `<div class="sec-card"><h3>Your materials for this topic</h3>${mats.map(matRow).join('')}</div>` : '';
-    wireMatRows($('#tmats'), () => learnView(k, t));
+    const mats = state.materials.filter((m) => topicsHere.includes(m.topic_id));
+    $('#tmats').innerHTML = mats.length ? `<div class="sec-card"><h3>Your materials for this ${mode === 'ch' ? 'chapter' : 'topic'}</h3>${mats.map(matRow).join('')}</div>` : '';
+    wireMatRows($('#tmats'), () => learnView(k, a, b));
     window.scrollTo(0, 0);
+  }
+
+  /* ---------- course plan ---------- */
+  async function planView(sid) {
+    setNav('plan', 'Course plan');
+    const P = window.PLAN;
+    const studs = state.students;
+    sid = sid || studs[0]?.id;
+    const ov = sid ? await api(`students/${sid}/overview`) : null;
+    const bar = (st) => st ? `<div class="bar" style="margin-top:4px"><i style="width:${st.avg / 5 * 100}%"></i></div><div class="tiny">${st.taught}/${st.n} topics taught · ${st.secure} secure</div>` : '';
+    const chRow = (k, it) => {
+      const c = SYL.chapters[k].find((x) => x.n === it.ch);
+      const topics = it.topics || c.topics;
+      const st = chapterStatus(ov, topics);
+      return `<tr><td style="white-space:nowrap"><b>${h(it.when)}</b>${it.weeks ? `<div class="tiny">${it.weeks} wk</div>` : ''}</td>
+        <td>${c ? `<a href="#/learn/${k}/ch/${c.n}">Ch ${c.n} — ${h(it.title || c.title)}</a>` : h(it.title)}${c?.doc ? ' <span class="tag" style="background:#dcfce7;color:#166534">full lessons ready</span>' : ''}<div class="tiny">${h(it.focus || '')}</div></td>
+        <td style="min-width:150px">${bar(st)}</td></tr>`;
+    };
+    const track = (k, tr) => `<div class="card" style="margin-top:14px"><h3>${h(tr.name)}</h3><p class="tiny" style="margin-top:-4px">${h(tr.why)}</p>
+      <div class="tbl-wrap"><table><thead><tr><th>When</th><th>Chapter / focus</th><th>Progress</th></tr></thead><tbody>${tr.items.map((it) => it.ch ? chRow(k, it) : `<tr><td><b>${h(it.when)}</b></td><td><b>${h(it.title)}</b><div class="tiny">${h(it.focus || '')}</div></td><td>${bar(it.topics ? chapterStatus(ov, it.topics) : null)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    view().innerHTML = `<div class="row"><h1 style="margin:0">Course plan → exam ${h(P.exam)}</h1><span class="spacer"></span>${studs.length ? `<select id="ps" style="width:auto">${studs.map((s) => `<option value="${s.id}" ${s.id === sid ? 'selected' : ''}>${h(s.name)}</option>`).join('')}</select>` : ''}<button class="btn sm" onclick="window.print()">🖨 Print</button></div>
+      <div class="card" style="margin-top:12px"><h3>How the plan works</h3><div class="md">${OLT.md(P.intro)}</div></div>
+      <h2 style="margin-top:22px">${S.maths.icon} Mathematics — ${h(S.maths.name)} (${S.maths.code})</h2>${P.maths.map((tr) => track('maths', tr)).join('')}
+      <h2 style="margin-top:22px">${S.cs.icon} Computer Science (${S.cs.code})</h2>${P.cs.map((tr) => track('cs', tr)).join('')}
+      <div class="card" style="margin-top:14px"><h3>Final phase (both subjects)</h3><div class="md">${OLT.md(P.final)}</div></div>`;
+    if ($('#ps')) $('#ps').onchange = (e) => planView(e.target.value);
   }
 
   /* ---------- materials ---------- */
