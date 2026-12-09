@@ -257,7 +257,8 @@
         case 'key': return `<div class="sec-card key"><h3>📐 ${H(t || 'Key facts and formulas')}</h3>${inner()}</div>`;
         case 'tip': return `<div class="sec-card key"><h3>🎯 ${H(t || 'Exam tip')}</h3>${inner()}</div>`;
         case 'mistake': return `<div class="sec-card mist"><h3>⚠️ ${H(t || 'Common mistakes')}</h3>${inner()}</div>`;
-        case 'objectives': return `<div class="sec-card out"><h3>🎯 ${H(t || 'By the end of this lesson he can')}</h3>${inner()}</div>`;
+        case 'class': return opts.teacher ? `<div class="sec-card tip classplan"><h3>🧑‍🏫 ${H(t || 'Class plan')} <span class="tiny">(only you see this)</span></h3>${inner()}</div>` : '';
+        case 'objectives': return `<div class="sec-card out"><h3>🎯 ${H(t || (opts.teacher ? 'By the end of this lesson he can' : 'By the end of this lesson you can'))}</h3>${inner()}</div>`;
         case 'resources': return `<div class="sec-card"><h3>🎬 ${H(t || 'Videos, practice and interactive tools')}</h3>${inner()}</div>`;
         case 'note': return `<div class="sec-card"><h3>${H(t || 'Note')}</h3>${inner()}</div>`;
         case 'example': return `<div class="ex"><h4>${O.mdInline(t || 'Example')}</h4>${inner()}</div>`;
@@ -281,6 +282,42 @@
     }
     el.querySelectorAll('.quiz-mount').forEach((m) => O.mountQuiz(m, O.parseQuiz(quizzes[+m.dataset.q]), opts.onQuiz));
     if (window.OLTW) window.OLTW.mount(el);
+    O.explainOnSelect(el, opts);
+  };
+
+  /* Select any words in a chapter → "Explain this" → opens Claude or ChatGPT with a ready prompt
+     (the prompt is also copied, so it can be pasted if the site doesn't pre-fill it) */
+  O.explainOnSelect = function (root, opts = {}) {
+    let pop = document.getElementById('explain-pop');
+    if (!pop) { pop = document.createElement('div'); pop.id = 'explain-pop'; pop.hidden = true; document.body.appendChild(pop); document.addEventListener('mousedown', (e) => { if (!pop.contains(e.target)) pop.hidden = true; }); }
+    const prompt = (txt, ctx) => {
+      const lines = [
+        `I am studying ${opts.context || 'Cambridge IGCSE'}.`,
+        `Explain this, which I don't understand: "${txt}"`,
+        ctx ? `It appears in this part of my notes: "${ctx}"` : '',
+        'Please: 1) say what it means in simple words, 2) give one small worked example, 3) show the exact method Cambridge mark schemes expect, step by step, 4) list the common mistakes, 5) give me 2 short practice questions with answers.',
+        'Follow the Cambridge syllabus only; if something is not in my syllabus, say so instead of guessing.',
+        opts.teacher ? 'I am the teacher: also add a short explanation in Bangla I can use with a weak student.' : ''
+      ];
+      return lines.filter(Boolean).join('\n');
+    };
+    const hide = () => (pop.hidden = true);
+    const onSel = () => setTimeout(() => {
+      const sel = window.getSelection(); const txt = sel ? sel.toString().trim() : '';
+      if (txt.length < 2 || txt.length > 400 || !root.contains(sel.anchorNode)) return hide();
+      const blk = sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('p,li,tr,.ex,.sec-card');
+      const ctx = blk ? blk.innerText.replace(/\s+/g, ' ').slice(0, 300) : '';
+      const q = prompt(txt, ctx === txt ? '' : ctx);
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      pop.innerHTML = `<span>🤖 Explain this with</span><a target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(q)}">Claude</a><a target="_blank" rel="noopener" href="https://chatgpt.com/?q=${encodeURIComponent(q)}">ChatGPT</a><button title="Copy the question">📋</button>`;
+      pop.style.top = (window.scrollY + r.bottom + 8) + 'px';
+      pop.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 330)) + 'px';
+      pop.hidden = false;
+      const copy = () => { try { navigator.clipboard.writeText(q); } catch {} };
+      pop.querySelectorAll('a').forEach((a) => (a.onclick = () => { copy(); setTimeout(hide, 200); }));
+      pop.querySelector('button').onclick = () => { copy(); pop.querySelector('button').textContent = '✔ Copied'; };
+    }, 10);
+    root.addEventListener('mouseup', onSel); root.addEventListener('touchend', () => setTimeout(onSel, 300));
   };
 
   // Full / Easy switch. key = storage key; onChange(mode)

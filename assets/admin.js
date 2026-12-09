@@ -481,7 +481,7 @@
         <div class="sec-card out"><h3>Syllabus topics in this chapter</h3><div class="row" style="gap:6px">${c.topics.map((id) => `<a class="tag" href="#/learn/${k}/${id}">${id.replace(/^[a-z]+/, '')} ${h(SYL.byId[id].title)}</a>`).join('')}</div><p class="tiny" style="margin-bottom:0">${h(S[k].book.note)}</p></div>`;
       const doc = c.doc ? await OLT.loadDoc(k, c.doc) : null;
       $('#notes').innerHTML = `<div class="notes md">${head}</div><div id="docbody"></div>`;
-      if (doc) OLT.renderDoc($('#docbody'), doc, { teacher: true });
+      if (doc) OLT.renderDoc($('#docbody'), doc, { teacher: true, context: `Cambridge ${S[k].name} (${S[k].code}), book Chapter ${c.n}: ${c.title}` });
       else $('#docbody').innerHTML = `<div class="sec-card"><p>The full lesson-by-lesson plan for this chapter is in a later batch. Meanwhile, teach from the topic notes (each has a Bangla guide, easy version, worked examples, practice with solutions and a quiz):</p><ul>${c.topics.map((id) => `<li><a href="#/learn/${k}/${id}">${id.replace(/^[a-z]+/, '')} ${h(SYL.byId[id].title)}</a>${content[id] ? '' : ' <span class="tiny">(outline only so far)</span>'}</li>`).join('')}</ul></div>`;
       if ($('#xs')) $('#xs').onclick = () => { const all = view().querySelectorAll('details.sol'); const open = [...all].some((d) => !d.open); all.forEach((d) => (d.open = open)); $('#xs').textContent = open ? '⤴ Close all solutions' : '⤵ Open all solutions'; };
       if (studs.length) {

@@ -205,3 +205,9 @@ table.tt .wk{color:#64748b;background:#fafafa}
 table.tt .out{font-weight:800;background:#eef2ff}
 table.tt td.out.one{background:#dcfce7;color:#166534}
 table.tt.diff td{border:0;text-align:left}
+
+#explain-pop{position:absolute;z-index:50;display:flex;gap:6px;align-items:center;background:#111827;color:#fff;padding:6px 8px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:.82rem}
+#explain-pop a,#explain-pop button{background:#4f46e5;color:#fff;border:0;border-radius:7px;padding:4px 9px;font-weight:700;text-decoration:none;cursor:pointer;font-size:.8rem}
+#explain-pop button{background:#374151}
+.classplan{border-left-color:#0891b2}
+@media print{#explain-pop{display:none!important}}

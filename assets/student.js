@@ -94,7 +94,7 @@
       const head = `<div class="notes md"><span class="pill">${h(S[k].code)} · Book chapter ${ch.n}</span><h2 style="margin-top:8px">${h(ch.title)}</h2></div>`;
       const doc = ch.doc ? await OLT.loadDoc(k, ch.doc) : null;
       $('#notes').innerHTML = head + '<div id="docb"></div>';
-      if (doc) OLT.renderDoc($('#docb'), doc, { teacher: false, onQuiz: send(ch.topics[0], `Quiz: Chapter ${ch.n}`) });
+      if (doc) OLT.renderDoc($('#docb'), doc, { teacher: false, context: `Cambridge ${S[k].name} (${S[k].code}), book Chapter ${ch.n}: ${ch.title}`, onQuiz: send(ch.topics[0], `Quiz: Chapter ${ch.n}`) });
       else $('#docb').innerHTML = `<div class="sec-card"><p>Study this chapter with these topic notes:</p><ul>${ch.topics.map((id) => `<li><a href="#" data-go="${id}">${h(SYL.byId[id].title)}</a></li>`).join('')}</ul></div>`;
       $('#docb').querySelectorAll('[data-go]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); t = a.dataset.go; view = 'topic'; history.replaceState(null, '', '#topic=' + t); frame(); }));
       mats(ch.topics);

@@ -61,6 +61,10 @@ Buttons on a chapter: *Mark chapter taught*, *Copy chapter link* (sends him stra
 
 **Course plan (to 2028)** — Maths Track A follows the school (Chapter 9 now), Track B consolidates core chapters 1–8 in parallel, Track C adds the Extended-only topics; Computer Science starts with Chapter 10 Boolean logic. Progress bars fill from the tracker.
 
+**Teacher-only parts** — lesson timings, starters, "how to run this lesson" notes, marking guides and the Bangla guides appear only on your dashboard. The student's link shows the content only.
+
+**🤖 Explain this** — select any word or sentence in a chapter (for example *Fibonacci-type*). A small bar appears: **Claude** or **ChatGPT** opens a new chat with a ready question (meaning, worked example, Cambridge method, common mistakes, 2 practice questions; for you, also a Bangla explanation). The question is copied too, so if the chat box comes up empty just paste it. Works with free accounts.
+
 **Student page** — opens with chapters and topics; your Bangla guide and teacher tips are hidden, solutions sit behind "Show full solution", quiz scores go to your tracker automatically.
 
 **Tracker** — stages Not started → Taught → Practising → Nearly there → Secure → Exam-ready, evidence % (weighted last three scores), spaced reviews at 7 / 21 / 60 days, marks lost by reason, printable parent report.
@@ -72,6 +76,7 @@ Create `content/maths/chNN.md` or `content/cs/chNN.md` (NN = two digits). The ch
 ## Lesson 1 — Title          ← each ## becomes an entry in the chapter contents
 :::objectives … :::           :::key … :::        :::tip … :::       :::mistake … :::
 :::teacher Title … :::        ← only you see it (Bangla)
+:::class Lesson plan … :::     ← only you see it (timings, starter, how to run)
 :::easy … :::                 ← the simple version
 :::example Title
 question
