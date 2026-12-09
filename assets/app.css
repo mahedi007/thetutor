@@ -212,3 +212,4 @@ table.tt.diff td{border:0;text-align:left}
 .classplan{border-left-color:#0891b2}
 @media print{#explain-pop{display:none!important}}
 #explain-pop[hidden]{display:none}
+.topic-list a.locked{opacity:.5}.topic-list a.locked span:last-child::after{content:' 🔒'}

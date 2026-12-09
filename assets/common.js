@@ -314,7 +314,7 @@
       pop.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 330)) + 'px';
       pop.hidden = false;
       const copy = () => { try { navigator.clipboard.writeText(q); } catch {} };
-      pop.querySelectorAll('a').forEach((a) => (a.onclick = () => { copy(); setTimeout(hide, 200); }));
+      pop.querySelectorAll('a').forEach((a) => (a.onclick = () => { copy(); setTimeout(() => { hide(); window.getSelection().removeAllRanges(); }, 200); }));
       pop.querySelector('button').onclick = () => { copy(); pop.querySelector('button').textContent = '✔ Copied'; };
     }, 10);
     root.addEventListener('mouseup', onSel); root.addEventListener('touchend', () => setTimeout(onSel, 300));

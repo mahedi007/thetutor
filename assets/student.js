@@ -2,6 +2,11 @@
 (function () {
   const { h, fmtDate, STATUS, parseJSON } = OLT;
   const S = window.SYLLABUS, SYL = window.SYL;
+  let U = new Set();
+  const okT = (id) => U.has(id);
+  let curSubj = '';
+  const okCh = (n) => U.has(`${curSubj}:ch${n}`);
+  const lockMsg = '<div class="sec-card" style="text-align:center;padding:40px"><div style="font-size:2.4rem">🔒</div><h3>Locked</h3><p>Your teacher will unlock this when you reach it in class.</p></div>';
   const parts = location.pathname.split('/').filter(Boolean);
   const token = (parts[0] === 's' ? parts[1] : parts[0]) || new URLSearchParams(location.search).get('t');
   const $ = (q, el = document) => el.querySelector(q);
@@ -13,6 +18,7 @@
     try {
       const r = await fetch('/api/s/' + encodeURIComponent(token));
       D = await r.json();
+      U = new Set(D.unlocked || []);
       if (!r.ok) throw new Error(D.error);
     } catch (e) { app.innerHTML = `<div class="empty-state"><h2>😕</h2><p>${h(e.message || 'Could not load your page.')}</p></div>`; return; }
     pmap = Object.fromEntries((D.progress || []).map((p) => [p.topic_id, p]));
@@ -64,6 +70,7 @@
 
   async function subject(k, open = {}) {
     const el = $('#body');
+    curSubj = k;
     if (!S[k]) { el.innerHTML = ''; return; }
     const content = await OLT.loadContent(k);
     const ids = SYL.order[k], chs = SYL.chapters[k];
@@ -82,6 +89,8 @@
         </aside><section><div id="sw" style="margin-bottom:8px"></div><div id="notes"></div><div id="tm"></div></section></div>`;
       el.querySelectorAll('aside .mode-switch button').forEach((b) => (b.onclick = () => { view = b.dataset.v; frame(); }));
       $('#tf').oninput = (e) => { const q = e.target.value.toLowerCase(); el.querySelectorAll('.topic-list a[data-q]').forEach((a) => (a.style.display = a.dataset.q.includes(q) ? '' : 'none')); };
+      el.querySelectorAll('[data-ch]').forEach((a) => { if (!okCh(+a.dataset.ch)) a.classList.add('locked'); });
+      el.querySelectorAll('[data-id]').forEach((a) => { if (!okT(a.dataset.id)) a.classList.add('locked'); });
       el.querySelectorAll('[data-ch]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); c = +a.dataset.ch; history.replaceState(null, '', `#ch=${k}-${c}`); showCh(); }));
       el.querySelectorAll('[data-id]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); t = a.dataset.id; history.replaceState(null, '', '#topic=' + t); showTopic(); }));
       if (view === 'ch') showCh(); else showTopic();
@@ -89,6 +98,7 @@
     const mats = (list) => { const m = D.materials.filter((x) => list.includes(x.topic_id)); $('#tm').innerHTML = m.length ? `<div class="sec-card"><h3>Materials from your teacher</h3>${m.map(matCard).join('')}</div>` : ''; };
     async function showCh() {
       el.querySelectorAll('[data-ch]').forEach((a) => a.classList.toggle('on', +a.dataset.ch === c));
+      if (!okCh(c)) { $('#sw').innerHTML = ''; $('#notes').innerHTML = lockMsg; $('#tm').innerHTML = ''; return; }
       $('#sw').innerHTML = '';
       const ch = chs.find((x) => x.n === c) || chs[0];
       const head = `<div class="notes md"><span class="pill">${h(S[k].code)} · Book chapter ${ch.n}</span><h2 style="margin-top:8px">${h(ch.title)}</h2></div>`;
@@ -102,6 +112,7 @@
     }
     function showTopic() {
       el.querySelectorAll('[data-id]').forEach((a) => a.classList.toggle('on', a.dataset.id === t));
+      if (!okT(t)) { $('#sw').innerHTML = ''; $('#notes').innerHTML = lockMsg; $('#tm').innerHTML = ''; return; }
       const sw = OLT.modeSwitch('olt_mode_student', () => showTopic(), 'easy');
       $('#sw').innerHTML = ''; $('#sw').appendChild(sw.el);
       const meta = OLT.subjectMeta(t);

@@ -46,6 +46,7 @@ async function ensureSchema(env) {
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
   // upgrade older databases: add the slug column used for name links (/rafid)
   try { await env.DB.prepare('ALTER TABLE students ADD COLUMN slug TEXT').run(); } catch (e) { /* already exists */ }
+  try { await env.DB.prepare("ALTER TABLE students ADD COLUMN unlocked TEXT DEFAULT '[]'").run(); } catch (e) { /* already exists */ }
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_students_slug ON students(slug)').run();
   const missing = await env.DB.prepare("SELECT id,name FROM students WHERE slug IS NULL OR slug=''").all();
   for (const r of missing.results) await env.DB.prepare('UPDATE students SET slug=? WHERE id=?').bind(await uniqueSlug(env, slugify(r.name)), r.id).run();
@@ -224,7 +225,7 @@ export async function onRequest(context) {
       const subjects = JSON.parse(st.subjects || '[]');
       const mats = await env.DB.prepare(`SELECT id,subject,topic_id,title,kind,url,description,created_at FROM materials
         WHERE listed=1 AND (student_id IS NULL OR student_id='' OR student_id=?) ORDER BY created_at DESC`).bind(st.id).all();
-      const out = { name: st.name, subjects, target: st.target, exam_session: st.exam_session, materials: mats.results, show_progress: !!st.show_progress };
+      const out = { name: st.name, subjects, target: st.target, exam_session: st.exam_session, materials: mats.results, show_progress: !!st.show_progress, unlocked: (() => { try { return JSON.parse(st.unlocked || '[]'); } catch (e) { return []; } })() };
       if (st.show_progress) {
         out.progress = (await env.DB.prepare('SELECT topic_id,status,confidence FROM topic_progress WHERE student_id=?').bind(st.id).all()).results;
         out.assessments = (await env.DB.prepare('SELECT subject,title,kind,score,max,date,topic_ids FROM assessments WHERE student_id=? ORDER BY date DESC, created_at DESC LIMIT 200').bind(st.id).all()).results;
@@ -267,6 +268,15 @@ export async function onRequest(context) {
           env.DB.prepare('SELECT * FROM lessons WHERE student_id=? ORDER BY date DESC, created_at DESC').bind(id)
         ]);
         return json({ student: st, progress: p.results, assessments: a.results, lessons: l.results });
+      }
+      if (id && seg[2] === 'unlock' && method === 'PUT') {
+        const b = await body(request); const st = await env.DB.prepare('SELECT unlocked FROM students WHERE id=?').bind(id).first();
+        if (!st) return json({ error: 'Not found' }, 404);
+        let u = []; try { u = JSON.parse(st.unlocked || '[]'); } catch (e) {}
+        const keys = (Array.isArray(b.keys) ? b.keys : [b.key]).map((k) => str(k, 40)).filter(Boolean);
+        u = b.on ? [...new Set([...u, ...keys])] : u.filter((k) => !keys.includes(k));
+        await env.DB.prepare('UPDATE students SET unlocked=? WHERE id=?').bind(JSON.stringify(u), id).run();
+        return json({ unlocked: u });
       }
       if (id && seg[2] === 'rotate' && method === 'POST') {
         const token = rid(16);

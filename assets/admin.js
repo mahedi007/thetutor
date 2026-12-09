@@ -470,6 +470,13 @@
     const studSel = studs.length ? `<select id="ss" style="width:auto">${studs.map((s) => `<option value="${s.id}">${h(s.name)}</option>`).join('')}</select>` : '';
     let topicsHere;
 
+    const unl = (st) => { try { return JSON.parse(st.unlocked || '[]'); } catch (e) { return []; } };
+    const lockBtn = (key, keys) => {
+      const b = document.createElement('button'); b.className = 'btn sm'; $('#mt').after(b);
+      const paint = () => { const st = studs.find((x) => x.id === $('#ss').value); const on = st && unl(st).includes(key); b.textContent = on ? '🔓 Unlocked for student (click to lock)' : '🔒 Locked for student (click to unlock)'; b.dataset.on = on ? 1 : ''; };
+      b.onclick = async () => { const st = studs.find((x) => x.id === $('#ss').value); const r = await api(`students/${st.id}/unlock`, { method: 'PUT', body: { keys, on: !b.dataset.on } }); st.unlocked = JSON.stringify(r.unlocked); paint(); toast(b.dataset.on ? 'Unlocked — the student can open it now' : 'Locked'); };
+      $('#ss').addEventListener('change', paint); paint();
+    };
     if (mode === 'ch') {
       const c = chs.find((x) => x.n === chN) || chs[0];
       topicsHere = c.topics;
@@ -485,6 +492,7 @@
       else $('#docbody').innerHTML = `<div class="sec-card"><p>The full lesson-by-lesson plan for this chapter is in a later batch. Meanwhile, teach from the topic notes (each has a Bangla guide, easy version, worked examples, practice with solutions and a quiz):</p><ul>${c.topics.map((id) => `<li><a href="#/learn/${k}/${id}">${id.replace(/^[a-z]+/, '')} ${h(SYL.byId[id].title)}</a>${content[id] ? '' : ' <span class="tiny">(outline only so far)</span>'}</li>`).join('')}</ul></div>`;
       if ($('#xs')) $('#xs').onclick = () => { const all = view().querySelectorAll('details.sol'); const open = [...all].some((d) => !d.open); all.forEach((d) => (d.open = open)); $('#xs').textContent = open ? '⤴ Close all solutions' : '⤵ Open all solutions'; };
       if (studs.length) {
+        lockBtn(`${k}:ch${c.n}`, [`${k}:ch${c.n}`, ...c.topics]);
         $('#mt').onclick = async () => {
           const sid = $('#ss').value; const ov = await api(`students/${sid}/overview`);
           let n = 0;
@@ -507,6 +515,7 @@
         <button class="btn sm" id="am">📎 Add material here</button><button class="btn sm" onclick="window.print()">🖨 Print</button>`;
       $('#tact').prepend(sw.el);
       if (studs.length) {
+        lockBtn(t, [t]);
         $('#mt').onclick = async () => {
           const sid = $('#ss').value; const ov = await api(`students/${sid}/overview`);
           const p = ov.progress.find((x) => x.topic_id === t);
