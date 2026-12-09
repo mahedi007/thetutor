@@ -289,7 +289,7 @@
      (the prompt is also copied, so it can be pasted if the site doesn't pre-fill it) */
   O.explainOnSelect = function (root, opts = {}) {
     let pop = document.getElementById('explain-pop');
-    if (!pop) { pop = document.createElement('div'); pop.id = 'explain-pop'; pop.hidden = true; document.body.appendChild(pop); document.addEventListener('mousedown', (e) => { if (!pop.contains(e.target)) pop.hidden = true; }); }
+    if (!pop) { pop = document.createElement('div'); pop.id = 'explain-pop'; pop.hidden = true; document.body.appendChild(pop); document.addEventListener('mousedown', (e) => { if (!pop.contains(e.target)) { pop.hidden = true; window.getSelection().removeAllRanges(); } }); }
     const prompt = (txt, ctx) => {
       const lines = [
         `I am studying ${opts.context || 'Cambridge IGCSE'}.`,
