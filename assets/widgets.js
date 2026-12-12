@@ -263,12 +263,13 @@
         <div class="tiny"><span style="color:#2563eb">■ f</span> &nbsp; <span style="color:#dc2626">■ g</span> &nbsp; <span style="color:#94a3b8">■ y = x (a function and its inverse are mirror images in this line)</span></div>`;
       const compile = (s) => {
         let js = s.replace(/\s+/g, '').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
-        if (/[^0-9x+\-*/().^sqrt]/.test(js)) throw new Error('Use only numbers, x, + − * / ^, brackets and sqrt().');
-        js = js.replace(/(\d)([x(s])/g, '$1*$2').replace(/\)(\(|x|\d)/g, ')*$1').replace(/x\(/g, 'x*(').replace(/sqrt/g, 'S');
+        js = js.replace(/\|([^|]+)\|/g, 'abs($1)').replace(/sqrt/g, 'S').replace(/abs/g, 'A').replace(/exp/g, 'E').replace(/ln/g, 'L').replace(/e\^/g, 'E').replace(/\be\b|(?<=[\d)x+\-*/(]|^)e(?=[+\-*/)x(]|$)/g, 'K');
+        if (/[^0-9x+\-*/().^SAELK]/.test(js)) throw new Error('Use numbers, x, + − * / ^, brackets, sqrt(), abs() or |…|, exp() or e^(…), ln().');
+        js = js.replace(/(\d|x|\))([xSAELK(])/g, '$1*$2').replace(/(\d|x|\))([xSAELK(])/g, '$1*$2').replace(/K/g, '(Math.E)');
         for (let k = 0; k < 5 && /\^/.test(js); k++) js = js.replace(/(x|\d+(?:\.\d+)?|\([^()]*\))\^(-?\d+(?:\.\d+)?|x|\([^()]*\))/, 'P($1,$2)');
         if (/\^/.test(js)) throw new Error('Put the power in brackets, e.g. x^(2)');
-        const fn0 = new Function('S', 'P', 'x', 'return ' + js + ';');
-        return (x) => fn0(Math.sqrt, Math.pow, x);
+        const fn0 = new Function('S', 'P', 'A', 'E', 'L', 'x', 'return ' + js + ';');
+        return (x) => fn0(Math.sqrt, Math.pow, Math.abs, Math.exp, Math.log, x);
       };
       const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
       const run = () => {

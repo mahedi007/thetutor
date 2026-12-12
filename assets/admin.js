@@ -370,7 +370,7 @@
     const ov = state.ov, el = $('#tab');
     el.innerHTML = `<div class="row"><button class="btn primary" id="add">＋ Record score</button><span class="tiny">Tip: for past papers, tick every topic the questions covered so the tracker can spot weak topics.</span></div>
       <div class="card tbl-wrap" style="margin-top:12px;padding:0"><table><thead><tr><th>Date</th><th>Subject</th><th>Title</th><th>Type</th><th>Score</th><th>Topics</th><th></th></tr></thead><tbody>
-      ${ov.assessments.map((a) => { const p = Math.round(a.score / a.max * 100); return `<tr><td>${fmtDate(a.date)}</td><td>${subjChip(a.subject)}</td><td>${h(a.title)}${a.source === 'student' ? ' <span class="tag">by student</span>' : ''}${a.notes ? `<div class="tiny">${h(a.notes)}</div>` : ''}${(() => { const d = parseJSON(a.details, []); return d.length ? `<details class="qa"><summary>👁 See his answers (${d.filter((x) => x.ok).length} right, ${d.filter((x) => !x.ok).length} wrong)</summary><ol>${d.map((x) => `<li class="${x.ok ? 'ok' : 'bad'}"><div>${OLT.mdInline(x.q)}</div><div>${x.ok ? '✅' : '❌'} His answer: <b>${OLT.mdInline(x.a)}</b>${x.ok ? '' : ` · Correct: <b>${OLT.mdInline(x.c)}</b>`}</div></li>`).join('')}</ol></details>` : ''; })()}</td>
+      ${ov.assessments.map((a) => { const p = Math.round(a.score / a.max * 100); return `<tr><td>${fmtDate(a.date)}</td><td>${subjChip(a.subject)}</td><td>${h(a.title)}${a.source === 'student' ? ' <span class="tag">by student</span>' : ''}${a.notes ? `<div class="tiny">${h(a.notes)}</div>` : ''}${(() => { const d = parseJSON(a.details, []); if (!d.length && a.source === 'student' && a.kind === 'quiz') return '<div class="tiny" style="color:#94a3b8">Answers not recorded (quiz taken before the answer-tracking update)</div>'; return d.length ? `<details class="qa"><summary>👁 See his answers (${d.filter((x) => x.ok).length} right, ${d.filter((x) => !x.ok).length} wrong)</summary><ol>${d.map((x) => `<li class="${x.ok ? 'ok' : 'bad'}"><div>${OLT.mdInline(x.q)}</div><div>${x.ok ? '✅' : '❌'} His answer: <b>${OLT.mdInline(x.a)}</b>${x.ok ? '' : ` · Correct: <b>${OLT.mdInline(x.c)}</b>`}</div></li>`).join('')}</ol></details>` : ''; })()}</td>
         <td>${h((KINDS.find((x) => x[0] === a.kind) || [0, a.kind])[1])}</td><td><b style="background:${OLT.evColor(p)};padding:2px 6px;border-radius:6px">${a.score}/${a.max} (${p}%)</b></td>
         <td>${parseJSON(a.topic_ids, []).map((t) => `<span class="tag">${t.replace(/^[a-z]+/, '')}</span>`).join('')}</td><td><button class="btn sm" data-e="${a.id}">Edit</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty-state">No scores yet.</td></tr>'}</tbody></table></div>`;
     $('#add').onclick = () => testModal(st);
@@ -456,7 +456,8 @@
     const chN = mode === 'ch' ? Number(b) || (chs.find((c) => c.doc) || chs[0]).n : null;
     const t = mode === 'topic' ? a : null;
     const ids = SYL.order[k];
-    const studs = state.students.filter((s) => parseJSON(s.subjects, []).includes(k));
+    // every student is listed (those already taking this subject first); unlocking adds the subject automatically
+    const studs = [...state.students].sort((x, y) => (parseJSON(y.subjects, []).includes(k) ? 1 : 0) - (parseJSON(x.subjects, []).includes(k) ? 1 : 0));
     view().innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px">
       <div class="mode-switch" style="margin:2px 0 8px"><button class="${mode === 'ch' ? 'on' : ''}" data-v="ch">📖 Book chapters</button><button class="${mode === 'topic' ? 'on' : ''}" data-v="topic">📋 Syllabus topics</button></div>
       <div class="tiny" style="padding:2px 8px 6px">${h(S[k].version)} · <a href="${S[k].pdf}" target="_blank">syllabus page</a></div>
@@ -474,7 +475,7 @@
     const lockBtn = (key, keys) => {
       const b = document.createElement('button'); b.className = 'btn sm'; $('#mt').after(b);
       const paint = () => { const st = studs.find((x) => x.id === $('#ss').value); const on = st && unl(st).includes(key); b.textContent = on ? '🔓 Unlocked for student (click to lock)' : '🔒 Locked for student (click to unlock)'; b.dataset.on = on ? 1 : ''; };
-      b.onclick = async () => { const st = studs.find((x) => x.id === $('#ss').value); const r = await api(`students/${st.id}/unlock`, { method: 'PUT', body: { keys, on: !b.dataset.on } }); st.unlocked = JSON.stringify(r.unlocked); paint(); toast(b.dataset.on ? 'Unlocked — the student can open it now' : 'Locked'); };
+      b.onclick = async () => { const st = studs.find((x) => x.id === $('#ss').value); const r = await api(`students/${st.id}/unlock`, { method: 'PUT', body: { keys, on: !b.dataset.on, subject: k } }); st.unlocked = JSON.stringify(r.unlocked); if (r.subjects) st.subjects = JSON.stringify(r.subjects); paint(); toast(b.dataset.on ? 'Unlocked — the student can open it now' : 'Locked'); };
       $('#ss').addEventListener('change', paint); paint();
     };
     if (mode === 'ch') {

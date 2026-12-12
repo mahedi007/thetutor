@@ -47,6 +47,7 @@ async function ensureSchema(env) {
   // upgrade older databases: add the slug column used for name links (/rafid)
   try { await env.DB.prepare('ALTER TABLE students ADD COLUMN slug TEXT').run(); } catch (e) { /* already exists */ }
   try { await env.DB.prepare("ALTER TABLE students ADD COLUMN unlocked TEXT DEFAULT '[]'").run(); } catch (e) { /* already exists */ }
+  try { await env.DB.prepare("ALTER TABLE assessments ADD COLUMN details TEXT DEFAULT ''").run(); } catch (e) { /* already exists */ }
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_students_slug ON students(slug)').run();
   const missing = await env.DB.prepare("SELECT id,name FROM students WHERE slug IS NULL OR slug=''").all();
   for (const r of missing.results) await env.DB.prepare('UPDATE students SET slug=? WHERE id=?').bind(await uniqueSlug(env, slugify(r.name)), r.id).run();
@@ -216,9 +217,10 @@ export async function onRequest(context) {
         const b = await body(request);
         const max = Math.max(1, Math.min(100, num(b.max, 1)));
         const score = Math.max(0, Math.min(max, num(b.score)));
-        await env.DB.prepare(`INSERT INTO assessments (id,student_id,subject,title,kind,topic_ids,score,max,date,source,notes)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(rid(), st.id, str(b.subject, 20), str(b.title, 200) || 'Practice quiz',
-          'quiz', arr([b.topic_id]), score, max, today(), 'student', str(b.notes, 1000)).run();
+        const det = Array.isArray(b.details) ? JSON.stringify(b.details.slice(0, 40).map((d) => ({ q: str(d.q, 400), a: str(d.a, 300), c: str(d.c, 300), ok: !!d.ok }))) : '';
+        await env.DB.prepare(`INSERT INTO assessments (id,student_id,subject,title,kind,topic_ids,score,max,date,source,notes,details)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(rid(), st.id, str(b.subject, 20), str(b.title, 200) || 'Practice quiz',
+          'quiz', arr([b.topic_id]), score, max, today(), 'student', str(b.notes, 1000), det).run();
         return json({ ok: true });
       }
       if (method !== 'GET') return bad('Not allowed', 405);
@@ -275,8 +277,11 @@ export async function onRequest(context) {
         let u = []; try { u = JSON.parse(st.unlocked || '[]'); } catch (e) {}
         const keys = (Array.isArray(b.keys) ? b.keys : [b.key]).map((k) => str(k, 40)).filter(Boolean);
         u = b.on ? [...new Set([...u, ...keys])] : u.filter((k) => !keys.includes(k));
-        await env.DB.prepare('UPDATE students SET unlocked=? WHERE id=?').bind(JSON.stringify(u), id).run();
-        return json({ unlocked: u });
+        let subs = []; try { subs = JSON.parse((await env.DB.prepare('SELECT subjects FROM students WHERE id=?').bind(id).first()).subjects || '[]'); } catch (e) {}
+        const sub = str(b.subject, 20);
+        if (b.on && sub && !subs.includes(sub)) subs.push(sub);
+        await env.DB.prepare('UPDATE students SET unlocked=?, subjects=? WHERE id=?').bind(JSON.stringify(u), JSON.stringify(subs), id).run();
+        return json({ unlocked: u, subjects: subs });
       }
       if (id && seg[2] === 'rotate' && method === 'POST') {
         const token = rid(16);
