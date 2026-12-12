@@ -213,3 +213,4 @@ table.tt.diff td{border:0;text-align:left}
 @media print{#explain-pop{display:none!important}}
 #explain-pop[hidden]{display:none}
 .topic-list a.locked{opacity:.5}.topic-list a.locked span:last-child::after{content:' 🔒'}
+details.qa{margin-top:6px;font-size:.85rem}details.qa summary{cursor:pointer;color:#4f46e5;font-weight:700}details.qa li{margin:6px 0;padding:6px 8px;border-radius:8px}details.qa li.ok{background:#f0fdf4}details.qa li.bad{background:#fef2f2}

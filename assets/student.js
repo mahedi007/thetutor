@@ -78,8 +78,8 @@
     let t = open.topic || ids.find((x) => (pmap[x]?.status || 0) >= 1 && (pmap[x]?.status || 0) < 4) || ids[0];
     let c = open.ch || (chs.find((x) => x.doc) || chs[0]).n;
     const dot = (id) => (D.show_progress ? `<i class="st${pmap[id]?.status || 0}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px"></i>` : '');
-    const send = (topicId, title) => (score, total) => fetch(`/api/s/${encodeURIComponent(token)}/quiz`, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ subject: k, topic_id: topicId, score, max: total, title }) }).then(() => OLT.toast('Score sent to your teacher ✔')).catch(() => {});
+    const send = (topicId, title) => (score, total, details) => fetch(`/api/s/${encodeURIComponent(token)}/quiz`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ subject: k, topic_id: topicId, score, max: total, title, details }) }).then(() => OLT.toast('Score sent to your teacher ✔')).catch(() => {});
     function frame() {
       el.innerHTML = `<div class="two-col"><aside class="card sticky topic-list" style="padding:10px">
         <div class="mode-switch" style="margin-bottom:8px"><button data-v="ch" class="${view === 'ch' ? 'on' : ''}">📖 Book chapters</button><button data-v="topic" class="${view === 'topic' ? 'on' : ''}">📋 Topics</button></div>

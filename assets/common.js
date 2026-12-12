@@ -336,7 +336,7 @@
 
   O.mountQuiz = function (el, qs, onDone) {
     if (!qs.length) { el.innerHTML = '<p class="muted">No quiz questions yet.</p>'; return; }
-    let answered = 0, score = 0;
+    let answered = 0, score = 0; const picks = [];
     el.innerHTML = qs.map((q, i) => `<div class="q"><b>${i + 1}.</b> ${O.mdInline(q.q)}<div class="opts">${q.opts.map((o, j) => `<button class="opt" data-i="${i}" data-j="${j}">${String.fromCharCode(65 + j)}. ${O.mdInline(o)}</button>`).join('')}</div><div class="exp" hidden></div></div>`).join('') + `<div class="quiz-result"></div>`;
     el.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
       const i = +b.dataset.i, j = +b.dataset.j, q = qs[i];
@@ -345,12 +345,13 @@
       box.dataset.done = 1; answered++;
       box.querySelectorAll('.opt').forEach((o) => { if (+o.dataset.j === q.ans) o.classList.add('right'); });
       if (j === q.ans) score++; else b.classList.add('wrong');
+      picks[i] = { q: q.q, a: q.opts[j], c: q.opts[q.ans], ok: j === q.ans };
       const exp = box.querySelector('.exp');
       if (q.exp) { exp.hidden = false; exp.innerHTML = (j === q.ans ? '✅ ' : '❌ ') + O.mdInline(q.exp); }
       if (answered === qs.length) {
         el.querySelector('.quiz-result').innerHTML = `<p><b>Score: ${score}/${qs.length}</b> ${score === qs.length ? '— excellent!' : score >= qs.length * 0.6 ? '— good, review the ones you missed.' : '— revise the notes above and try again.'}</p><button class="btn sm retry">Try again</button>`;
         el.querySelector('.retry').onclick = () => O.mountQuiz(el, qs, onDone);
-        if (onDone) onDone(score, qs.length);
+        if (onDone) onDone(score, qs.length, picks);
       }
     }));
   };
