@@ -140,6 +140,51 @@ window.SYLLABUS = {
     ]
   },
 
+  addmaths: {
+    code: '4037', name: 'O Level Additional Mathematics', short: 'Add Maths', color: '#7c3aed', icon: '∫',
+    version: 'O Level 4037 — syllabus for 2025, 2026 and 2027 (check for the 2028 update before the exam year)',
+    pdf: 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-mathematics-additional-4037/',
+    papers: [
+      'Paper 1 — 2 hours, 80 marks, 50%. No calculator.',
+      'Paper 2 — 2 hours, 80 marks, 50%. Scientific calculator required.',
+      'Both papers: structured and unstructured questions on all 14 topics. A List of formulas is given (it includes the quadratic formula).',
+      'Knowledge of O Level / IGCSE Mathematics is assumed.'
+    ],
+    book: {
+      title: 'Cambridge Additional Mathematics IGCSE 0606 / O Level 4037 coursebook — chapter order of the book',
+      note: 'Chapters follow the book. Chapter 8 onwards will be added when the rest of the contents page is shared.',
+      chapters: [
+        [1, 'Sets and Venn diagrams', ['a0'], 'ch01'],
+        [2, 'Functions', ['a1.1','a1.2','a1.3','a1.4','a1.5','a1.6'], 'ch02'],
+        [3, 'Quadratics', ['a2.1','a2.2','a2.3','a2.4'], 'ch03'],
+        [4, 'Surds, indices and exponentials', ['a6']],
+        [5, 'Logarithms', ['a6']],
+        [6, 'Polynomials', ['a3']],
+        [7, 'Straight line graphs', ['a7', 'a5']],
+        [8, 'Later chapters (to be matched to the book)', ['a4','a8','a9','a10','a11','a12','a13','a14']]
+      ]
+    },
+    units: [
+      { n: 0, title: 'Sets and Venn diagrams (book Ch 1)', topics: [
+        ['a0', 'Sets, intervals, relations and Venn diagrams', 'Set notation, number sets, interval notation, relations, union/intersection laws (De Morgan), numbers in regions. Foundation language; not a separate 4037 syllabus topic.']
+      ]},
+      { n: 1, title: 'Functions', topics: [
+        ['a1.1', 'Function language', 'Function, domain, range (image set), one-one and many-one functions; explain why a relation is a function.'],
+        ['a1.2', 'Domain and range', 'Find domains and ranges, including of inverse and composite functions; restrict a domain so f⁻¹ or gf exists.'],
+        ['a1.3', 'Composite functions', 'Notation fg(x), f²(x); order matters.'],
+        ['a1.4', 'Inverse functions', 'Explain why a function has no inverse; find f⁻¹ of a one-one function; graphs of f and f⁻¹ reflect in y = x.'],
+        ['a1.5', 'Modulus functions', 'Relationship between y = |f(x)| and y = f(x) for linear, quadratic, cubic and trigonometric f.'],
+        ['a1.6', 'Function notation with e and lg', 'Use notation such as f(x) = 2eˣ and f: x ↦ lg x, x > 0.']
+      ]},
+      { n: 2, title: 'Quadratic functions', topics: [
+        ['a2.1', 'Maximum and minimum', 'Completing the square (or differentiation) to find the max/min point; sketch; range for a given domain.'],
+        ['a2.2', 'The discriminant', 'Conditions for two real, equal or no real roots; line meets, touches or misses a curve.'],
+        ['a2.3', 'Solving quadratic equations', 'Factorising, the quadratic formula, completing the square.'],
+        ['a2.4', 'Quadratic inequalities', 'Solution sets found graphically or algebraically, in correct form.']
+      ]},
+      ...[[3,'Factors of polynomials','Factor and remainder theorems; factorising and solving cubics.'],[4,'Equations, inequalities and graphs','Modulus equations and inequalities; sketching cubics and their modulus graphs.'],[5,'Simultaneous equations','One linear and one non-linear equation.'],[6,'Logarithmic and exponential functions','Laws of logarithms, change of base, solving equations, graphs of eˣ and ln x.'],[7,'Straight-line graphs','Gradient, length, mid-point, perpendicular lines; converting relationships to linear form.'],[8,'Coordinate geometry of the circle','Equation of a circle; intersections with lines.'],[9,'Circular measure','Radians, arc length and sector area.'],[10,'Trigonometry','Six trigonometric functions, graphs, identities, equations.'],[11,'Permutations and combinations','Arrangements and selections.'],[12,'Series','Binomial expansion; arithmetic and geometric progressions.'],[13,'Vectors in two dimensions','Vector notation, magnitude, position vectors, velocity problems.'],[14,'Calculus','Differentiation and integration and their applications.']].map(([n,t,o]) => ({ n, title: t, topics: [['a' + n, t, o]] }))
+    ]
+  },
   cs: {
     code: '0478', name: 'IGCSE Computer Science', short: 'Computer Sci', color: '#ea580c', icon: '⌨',
     version: 'IGCSE 0478 — syllabus for 2026, 2027 and 2028 (same content as O Level 2210)',
