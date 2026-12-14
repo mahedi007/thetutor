@@ -363,3 +363,36 @@
     return { ...t, subjectCode: s.code + ' ' + s.short, color: s.color };
   };
 })();
+/* ===== Go to top button (student + teacher) ===== */
+(function () {
+  if (document.getElementById('go-top-btn')) return; // prevents duplicates if loaded twice
+
+  const btn = document.createElement('button');
+  btn.id = 'go-top-btn';
+  btn.type = 'button';
+  btn.textContent = '↑';
+  btn.setAttribute('aria-label', 'Go to top');
+  btn.title = 'Go to top';
+  btn.style.cssText = [
+    'position:fixed', 'right:20px', 'bottom:20px',
+    'width:44px', 'height:44px', 'border-radius:50%', 'border:0',
+    'background:#2563eb', 'color:#fff', 'font-size:20px', 'line-height:1',
+    'cursor:pointer', 'box-shadow:0 2px 8px rgba(0,0,0,.25)',
+    'z-index:999', 'opacity:0', 'pointer-events:none',
+    'transition:opacity .2s'
+  ].join(';');
+
+  btn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  function toggle() {
+    const show = window.scrollY > 300;
+    btn.style.opacity = show ? '1' : '0';
+    btn.style.pointerEvents = show ? 'auto' : 'none';
+  }
+
+  document.body.appendChild(btn);
+  window.addEventListener('scroll', toggle, { passive: true });
+  toggle();
+})();
