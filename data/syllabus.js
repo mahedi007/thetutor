@@ -151,23 +151,26 @@ window.SYLLABUS = {
       'Knowledge of O Level / IGCSE Mathematics is assumed.'
     ],
     book: {
-      title: 'Cambridge Additional Mathematics IGCSE 0606 / O Level 4037 coursebook — chapter order of the book',
-      note: 'Chapters follow the book. Chapter 8 onwards will be added when the rest of the contents page is shared.',
+      title: 'Cambridge IGCSE and O Level Additional Mathematics Coursebook — Sue Pemberton, 3rd edition (Cambridge University Press)',
+      note: 'Chapters 1–5 follow the book exactly. Chapters 6 onwards follow the syllabus order and will be matched to the book when its contents page (second part) is shared.',
       chapters: [
-        [1, 'Sets and Venn diagrams', ['a0'], 'ch01'],
-        [2, 'Functions', ['a1.1','a1.2','a1.3','a1.4','a1.5','a1.6'], 'ch02'],
-        [3, 'Quadratics', ['a2.1','a2.2','a2.3','a2.4'], 'ch03'],
-        [4, 'Surds, indices and exponentials', ['a6']],
-        [5, 'Logarithms', ['a6']],
-        [6, 'Polynomials', ['a3']],
-        [7, 'Straight line graphs', ['a7', 'a5']],
-        [8, 'Later chapters (to be matched to the book)', ['a4','a8','a9','a10','a11','a12','a13','a14']]
+        [0, 'Before you start: surds and indices (revision)', [], 'ch00'],
+        [1, 'Functions', ['a1.1','a1.2','a1.3','a1.4','a1.5','a1.6'], 'ch01'],
+        [2, 'Simultaneous equations and quadratics', ['a2.1','a2.2','a2.3','a2.4','a5'], 'ch02'],
+        [3, 'Factors and polynomials', ['a3'], 'ch03'],
+        [4, 'Equations, inequalities and graphs', ['a4'], 'ch04'],
+        [5, 'Logarithmic and exponential functions', ['a6'], 'ch05'],
+        [6, 'Straight-line graphs (provisional)', ['a7']],
+        [7, 'Coordinate geometry of the circle (provisional)', ['a8']],
+        [8, 'Circular measure (provisional)', ['a9']],
+        [9, 'Trigonometry (provisional)', ['a10']],
+        [10, 'Permutations and combinations (provisional)', ['a11']],
+        [11, 'Series (provisional)', ['a12']],
+        [12, 'Vectors in two dimensions (provisional)', ['a13']],
+        [13, 'Calculus (provisional)', ['a14']]
       ]
     },
     units: [
-      { n: 0, title: 'Sets and Venn diagrams (book Ch 1)', topics: [
-        ['a0', 'Sets, intervals, relations and Venn diagrams', 'Set notation, number sets, interval notation, relations, union/intersection laws (De Morgan), numbers in regions. Foundation language; not a separate 4037 syllabus topic.']
-      ]},
       { n: 1, title: 'Functions', topics: [
         ['a1.1', 'Function language', 'Function, domain, range (image set), one-one and many-one functions; explain why a relation is a function.'],
         ['a1.2', 'Domain and range', 'Find domains and ranges, including of inverse and composite functions; restrict a domain so f⁻¹ or gf exists.'],
