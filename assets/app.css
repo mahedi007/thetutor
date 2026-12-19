@@ -214,3 +214,10 @@ table.tt.diff td{border:0;text-align:left}
 #explain-pop[hidden]{display:none}
 .topic-list a.locked{opacity:.5}.topic-list a.locked span:last-child::after{content:' 🔒'}
 details.qa{margin-top:6px;font-size:.85rem}details.qa summary{cursor:pointer;color:#4f46e5;font-weight:700}details.qa li{margin:6px 0;padding:6px 8px;border-radius:8px}details.qa li.ok{background:#f0fdf4}details.qa li.bad{background:#fef2f2}
+.sol-locked{margin-top:8px;padding:6px 10px;border-radius:8px;background:#f1f5f9;color:#475569}
+.report-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-top:12px}
+.rc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #4f46e5;padding-bottom:10px;margin-bottom:12px}.rc-head h2{margin:0}.rc-badge{font-size:2rem}
+.rc-table{width:100%;margin:8px 0 14px}.rc-sec{margin-top:12px}.rc-sec h3{color:#3730a3;margin-bottom:4px}
+.rep-edit .sec-ed{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:10px 0;background:#f8fafc}.rep-edit textarea{width:100%;min-height:110px;font:inherit}
+.rep-edit .sec-ed input{font-weight:700;width:100%}
+@media print{body.print-report *{visibility:hidden}body.print-report #print-area,body.print-report #print-area *{visibility:visible}body.print-report #print-area{position:absolute;left:0;top:0;width:100%}}

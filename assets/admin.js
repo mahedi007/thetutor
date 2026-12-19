@@ -75,6 +75,7 @@
 
   /* ---------- helpers ---------- */
   const studentLink = (s) => `${location.origin}/${s.slug || 's/' + s.token}`;
+  const parentLink = (s) => `${location.origin}/p/${s.parent_token || ''}`;
   async function copy(text, msg = 'Link copied') {
     try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('Copy this link:', text); }
   }
@@ -179,11 +180,12 @@
     ov.pmap = Object.fromEntries(ov.progress.map((p) => [p.topic_id, p]));
     const tabs = [['dash', 'Dashboard'], ['topics', 'Topic tracker'], ['tests', 'Scores & tests'], ['lessons', 'Lessons & homework'], ['report', 'Progress report']];
     view().innerHTML = `<div class="row"><h1 style="margin:0">${h(st.name)}</h1><span class="spacer"></span>
-      <button class="btn sm" id="cp">🔗 Copy student link</button><a class="btn sm" href="${studentLink(st)}" target="_blank">👁 View as student</a>
+      <button class="btn sm" id="cp">🔗 Copy student link</button><a class="btn sm" href="${studentLink(st)}" target="_blank">👁 View as student</a><button class="btn sm" id="cpp">👪 Copy parent link</button><a class="btn sm" href="${parentLink(st)}" target="_blank">👪 View as parent</a>
       <a class="btn sm" href="#/st/${id}/edit">✏️ Edit</a></div>
       <div class="tiny">${ov.subs.map((k) => S[k]?.short).join(' · ')}${st.exam_session ? ' — exam ' + h(st.exam_session) : ''}${st.target ? ' — target ' + h(st.target) : ''}</div>
       <div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="tab"></div>`;
     $('#cp').onclick = () => copy(studentLink(st));
+    $('#cpp').onclick = () => copy(parentLink(st));
     view().querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => (location.hash = `#/st/${id}/${b.dataset.t}`)));
     ({ dash: tabDash, topics: tabTopics, tests: tabTests, lessons: tabLessons, report: tabReport }[tab] || tabDash)(st);
   }
@@ -427,17 +429,93 @@
     }));
   }
 
-  function tabReport(st) {
-    const ov = state.ov, el = $('#tab');
-    const from = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-    el.innerHTML = `<div class="row no-print"><button class="btn primary" onclick="window.print()">🖨 Print / save as PDF</button><span class="tiny">A one-page summary you can share with parents.</span></div>
-      <div class="card" style="margin-top:12px"><h2>Progress report — ${h(st.name)}</h2><p class="muted">Cambridge O Level · ${fmtDate(today())}${st.exam_session ? ' · Exam: ' + h(st.exam_session) : ''}${st.target ? ' · Target: ' + h(st.target) : ''}</p>
-      <table><thead><tr><th>Subject</th><th>Syllabus taught</th><th>Secure / exam-ready</th><th>Avg score (30 days)</th><th>Past papers/mocks</th></tr></thead><tbody>
-      ${ov.subs.map((k) => { const s = subjStats(k); const r = s.as.filter((a) => a.date >= from); const av = r.length ? Math.round(r.reduce((x, a) => x + a.score / a.max, 0) / r.length * 100) + '%' : '—';
-        return `<tr><td>${subjChip(k)} ${S[k].code}</td><td>${Math.round(s.taught / s.total * 100)}% (${s.taught}/${s.total})</td><td>${s.counts[4] + s.counts[5]}</td><td>${av}</td><td>${s.examAvg != null ? s.examAvg + '%' + (s.grade ? ' (≈' + s.grade + ')' : '') : '—'}</td></tr>`; }).join('')}</tbody></table>
-      <div class="grid g2" style="margin-top:14px"><div><h3>Strengths</h3><ul>${Object.entries(ov.ev).filter(([, e]) => e.pct >= 80).sort((a, b) => b[1].pct - a[1].pct).slice(0, 6).map(([t, e]) => `<li>${h(SYL.byId[t]?.title || t)} — ${e.pct}%</li>`).join('') || '<li class="muted">Building evidence…</li>'}</ul></div>
-      <div><h3>Focus areas</h3><ul>${Object.entries(ov.ev).filter(([, e]) => e.pct < 60).sort((a, b) => a[1].pct - b[1].pct).slice(0, 6).map(([t, e]) => `<li>${h(SYL.byId[t]?.title || t)} — ${e.pct}%</li>`).join('') || '<li class="muted">No weak topics recorded.</li>'}</ul></div></div>
-      <h3>Recent lessons</h3><ul>${ov.lessons.slice(0, 8).map((l) => `<li>${fmtDate(l.date)} — ${S[l.subject]?.short}: ${parseJSON(l.topic_ids, []).map((t) => h(SYL.byId[t]?.title || t)).join(', ') || h(l.summary)}</li>`).join('') || '<li class="muted">None yet.</li>'}</ul></div>`;
+  /* ---------- progress reports: auto-generated draft, fully editable, saved, optionally shown on the parent page ---------- */
+  async function tabReport(st) {
+    const el = $('#tab');
+    const list = await api('reports?student_id=' + st.id);
+    el.innerHTML = `<div class="row"><button class="btn primary" id="rgen">✨ Generate new report</button><span class="tiny">Creates a draft from his tracker data. You can edit every word, add your own sections, save, print, and choose whether his parents see it.</span></div>
+      <div class="card tbl-wrap" style="margin-top:12px;padding:0"><table><thead><tr><th>Report</th><th>Period</th><th>Last updated</th><th>Parent page</th><th></th></tr></thead><tbody>
+      ${list.map((r) => { const d = parseJSON(r.data, {}); return `<tr><td><b>${h(r.title || 'Progress report')}</b></td><td>${h(d.from || '')} → ${h(d.to || '')}</td><td>${fmtDate((r.updated_at || '').slice(0, 10))}</td>
+        <td>${r.published ? '<span class="pill ok">Visible</span>' : '<span class="pill">Hidden</span>'}</td><td><button class="btn sm" data-open="${r.id}">✏️ Open</button> <button class="btn sm" data-del="${r.id}">🗑</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No reports yet — click “Generate new report”.</td></tr>'}</tbody></table></div><div id="redit"></div>`;
+    $('#rgen').onclick = () => reportEditor(st, { title: `Progress report — ${new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' })}`, data: autoReport(st, 30), published: 0 });
+    el.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { const r = list.find((x) => x.id === b.dataset.open); reportEditor(st, { ...r, data: parseJSON(r.data, {}) }); }));
+    el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { if (!confirm('Delete this report?')) return; await api('reports/' + b.dataset.del, { method: 'DELETE' }); tabReport(st); }));
+  }
+
+  function autoReport(st, days, from0, to0) {
+    const ov = state.ov;
+    const to = to0 || today(), from = from0 || new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+    const inP = (d) => d >= from && d <= to;
+    const ls = ov.lessons.filter((l) => inP(l.date));
+    const hw = ls.filter((l) => l.homework && l.hw_status && l.hw_status !== 'none');
+    const hwChecked = hw.filter((l) => l.hw_status !== 'set'), hwDone = hw.filter((l) => l.hw_status === 'done').length;
+    const as = ov.assessments.filter((a) => inP(a.date));
+    const pct = (arr) => arr.length ? Math.round(arr.reduce((x, a) => x + a.score / a.max, 0) / arr.length * 100) : null;
+    const name = st.name.split(' ')[0];
+    const table = ov.subs.map((k) => { const s = subjStats(k); const r = pct(s.as.filter((a) => inP(a.date)));
+      return { subject: `${S[k].short} (${S[k].code})`, taught: `${Math.round(s.taught / s.total * 100)}% (${s.taught}/${s.total})`, secure: String(s.counts[4] + s.counts[5]), avg: r == null ? '—' : r + '%', exam: s.examAvg != null ? s.examAvg + '%' + (s.grade ? ' (≈ grade ' + s.grade + ')' : '') : '—' }; });
+    const ev = Object.entries(ov.ev);
+    const strong = ev.filter(([, e]) => e.pct >= 80).sort((a, b) => b[1].pct - a[1].pct).slice(0, 6).map(([t, e]) => `- ${SYL.byId[t]?.title || t} (${e.pct}%)`);
+    const weak = ev.filter(([, e]) => e.pct < 60).sort((a, b) => a[1].pct - b[1].pct).slice(0, 6).map(([t, e]) => `- ${SYL.byId[t]?.title || t} (${e.pct}%)`);
+    const hours = Math.round(ls.reduce((x, l) => x + (+l.minutes || 0), 0) / 6) / 10;
+    const avg = pct(as);
+    return {
+      from, to, exam: st.exam_session || '', table,
+      sections: [
+        { title: 'Overall summary', text: `Between ${fmtDate(from)} and ${fmtDate(to)}, ${name} attended **${ls.length} classes** (${hours} hours)${as.length ? `, took **${as.length} tests and quizzes** with an average of **${avg}%**` : ''}${hwChecked.length ? `, and did **${hwDone} of ${hwChecked.length}** checked homework tasks well` : ''}.\n\n` },
+        { title: 'Strengths', text: strong.length ? strong.join('\n') : '' },
+        { title: 'Areas to improve', text: weak.length ? weak.join('\n') : '' },
+        { title: 'Homework and effort', text: hw.length ? `Homework set: ${hw.length} · done well: ${hwDone} · late: ${hw.filter((l) => l.hw_status === 'late').length} · not done: ${hw.filter((l) => l.hw_status === 'missed' || l.hw_status === 'not_done').length} · not yet checked: ${hw.length - hwChecked.length}` : '' },
+        { title: "Teacher's comments", text: '' },
+        { title: 'Next steps and targets', text: weak.length ? weak.slice(0, 3).map((x) => x.replace(/^- /, '- Practise ').replace(/ \(\d+%\)$/, '')).join('\n') : '' }
+      ]
+    };
+  }
+
+  function reportEditor(st, rep) {
+    const box = $('#redit');
+    const d = rep.data;
+    const draw = () => {
+      box.innerHTML = `<div class="card rep-edit" style="margin-top:14px">
+        <div class="grid g2" style="gap:10px"><div><label>Report title</label><input id="rt" value="${h(rep.title || '')}"></div>
+        <div class="row" style="gap:8px;align-items:flex-end"><div><label>From</label><input type="date" id="rf" value="${h(d.from)}"></div><div><label>To</label><input type="date" id="rto" value="${h(d.to)}"></div>
+        <button class="btn sm" id="rrefresh" title="Recalculate the subject table for these dates (your text is kept)">🔄 Refresh numbers</button></div></div>
+        <h3 style="margin-top:12px">Subject summary <span class="tiny">(auto — edit any cell)</span></h3>
+        <table><thead><tr><th>Subject</th><th>Syllabus taught</th><th>Secure topics</th><th>Average score</th><th>Past papers / mocks</th></tr></thead><tbody>
+        ${d.table.map((r, i) => `<tr>${['subject', 'taught', 'secure', 'avg', 'exam'].map((f) => `<td><input data-ti="${i}" data-tf="${f}" value="${h(r[f])}"></td>`).join('')}</tr>`).join('')}</tbody></table>
+        ${d.sections.map((x, i) => `<div class="sec-ed"><div class="row" style="gap:6px"><input data-st="${i}" value="${h(x.title)}"><button class="btn sm" data-up="${i}">↑</button><button class="btn sm" data-rm="${i}">✕</button></div>
+          <textarea data-sx="${i}" placeholder="Write here… (empty sections are not shown on the report). Use '- ' for bullet points, **bold** for bold.">${h(x.text)}</textarea></div>`).join('')}
+        <button class="btn sm" id="radd">＋ Add section</button>
+        <label class="check" style="margin-top:12px"><input type="checkbox" id="rpub" ${rep.published ? 'checked' : ''}> Show this report on the parent page</label>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="rsave">💾 Save</button><button class="btn" id="rprint">🖨 Print / PDF</button><button class="btn" id="rclose">Close</button><span class="tiny" id="rmsg"></span></div></div>`;
+      const collect = () => {
+        rep.title = $('#rt').value; d.from = $('#rf').value; d.to = $('#rto').value; rep.published = $('#rpub').checked ? 1 : 0;
+        box.querySelectorAll('[data-ti]').forEach((x) => (d.table[x.dataset.ti][x.dataset.tf] = x.value));
+        box.querySelectorAll('[data-st]').forEach((x) => (d.sections[x.dataset.st].title = x.value));
+        box.querySelectorAll('[data-sx]').forEach((x) => (d.sections[x.dataset.sx].text = x.value));
+      };
+      $('#rrefresh').onclick = () => { collect(); d.table = autoReport(st, 0, d.from, d.to).table; draw(); };
+      $('#radd').onclick = () => { collect(); d.sections.push({ title: 'New section', text: '' }); draw(); };
+      box.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { collect(); d.sections.splice(+b.dataset.rm, 1); draw(); }));
+      box.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { collect(); const i = +b.dataset.up; if (i > 0) [d.sections[i - 1], d.sections[i]] = [d.sections[i], d.sections[i - 1]]; draw(); }));
+      $('#rclose').onclick = () => (box.innerHTML = '');
+      $('#rsave').onclick = async () => {
+        collect();
+        const body = { student_id: st.id, title: rep.title, data: d, published: rep.published };
+        if (rep.id) await api('reports/' + rep.id, { method: 'PUT', body }); else rep.id = (await api('reports', { method: 'POST', body })).id;
+        toast('Report saved' + (rep.published ? ' — visible on the parent page' : ''));
+        tabReport(st).then(() => reportEditor(st, rep));
+      };
+      $('#rprint').onclick = () => {
+        collect();
+        let pa = document.getElementById('print-area'); if (!pa) { pa = document.createElement('div'); pa.id = 'print-area'; document.body.appendChild(pa); }
+        pa.innerHTML = OLT.reportHTML({ ...rep, data: d, updated_at: today() }, st.name);
+        document.body.classList.add('print-report'); window.print();
+        setTimeout(() => { document.body.classList.remove('print-report'); pa.innerHTML = ''; }, 500);
+      };
+    };
+    draw();
+    box.scrollIntoView({ behavior: 'smooth' });
   }
 
   /* ---------- teach: book chapters + syllabus topics ---------- */

@@ -13,7 +13,50 @@
   const app = $('#app');
   let D = null, pmap = {}, tab = 'home';
 
+  /* ---------- parent page: /p/<parent-code> — read-only progress view ---------- */
+  async function parentBoot() {
+    let P;
+    try {
+      const r = await fetch('/api/p/' + encodeURIComponent(parts[1] || ''));
+      P = await r.json();
+      if (!r.ok) throw new Error(P.error);
+    } catch (e) { app.innerHTML = `<div class="empty-state"><h2>😕</h2><p>${h(e.message || 'Could not load this page.')}</p></div>`; return; }
+    const subs = (P.subjects || []).filter((k) => S[k]);
+    const pm = Object.fromEntries((P.progress || []).map((p) => [p.topic_id, p.status]));
+    const first = P.name.split(' ')[0];
+    const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const ls30 = P.lessons.filter((l) => l.date >= since);
+    const hw = P.lessons.filter((l) => l.homework && l.hw_status && l.hw_status !== 'none');
+    const hwChecked = hw.filter((l) => l.hw_status !== 'set'), hwDone = hw.filter((l) => l.hw_status === 'done').length;
+    const hwLabel = { set: '🟡 Not checked yet', done: '🟢 Done well', late: '🟠 Late / partly done', missed: '🔴 Not done' };
+    const as = P.assessments;
+    const pc = (a) => Math.round(a.score / a.max * 100);
+    const avg30 = (() => { const r = as.filter((a) => a.date >= since); return r.length ? Math.round(r.reduce((x, a) => x + a.score / a.max, 0) / r.length * 100) : null; })();
+    document.title = P.name + ' — progress (parent view)';
+    app.innerHTML = `<div class="s-head"><div style="max-width:1100px;margin:auto"><div class="tiny" style="color:#c7d2fe">Parent view · Cambridge IGCSE${P.exam_session ? ' · Exam ' + h(P.exam_session) : ''}</div>
+      <h1>${h(first)}'s progress 👪</h1><div style="opacity:.85">Updated automatically after every class, test and homework check.</div></div></div>
+      <div class="s-wrap" style="max-width:1100px;margin:auto">
+      <div class="grid g4" style="margin-top:14px">
+        <div class="card kpi"><div class="l">Classes (last 30 days)</div><div class="v">${ls30.length}</div><div class="tiny">${Math.round(ls30.reduce((x, l) => x + (+l.minutes || 0), 0) / 6) / 10} hours</div></div>
+        <div class="card kpi"><div class="l">Homework done well</div><div class="v">${hwChecked.length ? Math.round(hwDone / hwChecked.length * 100) + '%' : '—'}</div><div class="tiny">${hwDone} of ${hwChecked.length} checked</div></div>
+        <div class="card kpi"><div class="l">Average score (30 days)</div><div class="v">${avg30 == null ? '—' : avg30 + '%'}</div><div class="tiny">${as.filter((a) => a.date >= since).length} tests and quizzes</div></div>
+        <div class="card kpi"><div class="l">Homework waiting</div><div class="v">${hw.filter((l) => l.hw_status === 'set').length}</div><div class="tiny">set, not yet checked</div></div>
+      </div>
+      <h2 style="margin-top:20px">Syllabus progress</h2><div class="grid g3">${subs.map((k) => {
+        const ids = SYL.order[k] || []; const taught = ids.filter((t) => (pm[t] || 0) >= 1).length; const sec = ids.filter((t) => (pm[t] || 0) >= 4).length;
+        return `<div class="card"><div class="subj"><i style="background:${S[k].color}"></i>${S[k].name}</div><div class="tiny" style="margin:6px 0">${taught}/${ids.length} topics taught · ${sec} secure</div>
+          <div class="bar"><i style="width:${ids.length ? taught / ids.length * 100 : 0}%;background:${S[k].color}"></i></div></div>`; }).join('')}</div>
+      ${P.reports.length ? `<h2 style="margin-top:20px">Teacher's reports</h2>${P.reports.map((r) => `<details class="card" style="margin-top:10px" ${r === P.reports[0] ? 'open' : ''}><summary><b>${h(r.title || 'Progress report')}</b> <span class="tiny">${fmtDate((r.updated_at || '').slice(0, 10))}</span></summary>${OLT.reportHTML(r, P.name)}</details>`).join('')}` : ''}
+      <div class="grid g2" style="margin-top:20px">
+        <div class="card"><h3>📝 Homework</h3>${hw.length ? `<table><tbody>${hw.slice(0, 15).map((l) => `<tr><td class="tiny">${fmtDate(l.date)}</td><td><b>${S[l.subject]?.short || ''}</b> ${h(l.homework)}</td><td class="tiny">${hwLabel[l.hw_status] || ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No homework recorded yet.</p>'}</div>
+        <div class="card"><h3>📊 Tests and quizzes</h3>${as.length ? `<table><tbody>${as.slice(0, 15).map((a) => { const d = parseJSON(a.details, []); return `<tr><td class="tiny">${fmtDate(a.date)}</td><td><b>${S[a.subject]?.short || ''}</b> ${h(a.title)}${d.length ? `<div class="tiny">${d.filter((x) => x.ok).length} right, ${d.filter((x) => !x.ok).length} wrong</div>` : ''}</td><td><span class="pill">${a.score}/${a.max} (${pc(a)}%)</span></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">No scores yet.</p>'}</div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>📅 Class attendance</h3>${P.lessons.length ? P.lessons.slice(0, 20).map((l) => `<span class="pill" style="margin:3px">${fmtDate(l.date)} · ${S[l.subject]?.short || ''} · ${l.minutes} min</span>`).join('') : '<p class="muted">No classes logged yet.</p>'}</div>
+      <p class="tiny muted" style="margin:16px 0">This page is private to ${h(first)}'s family. Please don't share the link.</p></div>`;
+  }
+
   async function boot() {
+    if (parts[0] === 'p') return parentBoot();
     if (!token) { app.innerHTML = '<div class="empty-state">This link is incomplete. Ask your teacher for your personal link.</div>'; return; }
     try {
       const r = await fetch('/api/s/' + encodeURIComponent(token));
@@ -60,7 +103,7 @@
           <div class="heat" style="margin-top:10px">${ids.map((t) => `<div class="cell st${pmap[t]?.status || 0}" style="width:22px;height:22px;font-size:.5rem" title="${h(SYL.byId[t].title)} — ${STATUS[pmap[t]?.status || 0].label}" data-t="${t}"></div>`).join('')}</div></div>`;
       }).join('')}</div><div class="legend">${STATUS.map((s) => `<span><i class="st${s.n}"></i>${s.label}</span>`).join('')}</div>
       <div class="card" style="margin-top:16px"><h3>Recent scores</h3>${recent.length ? `<table><tbody>${recent.map((a) => { const p = Math.round(a.score / a.max * 100); return `<tr><td>${fmtDate(a.date)}</td><td>${S[a.subject]?.short || ''}</td><td>${h(a.title)}</td><td><b style="background:${OLT.evColor(p)};padding:2px 6px;border-radius:6px">${p}%</b></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">Your scores will appear here.</p>'}</div>` : ''}
-      <div class="card" style="margin-top:16px"><h3>How to study with this page</h3><ol class="muted" style="margin:0"><li>Open <b>Book chapters</b> for the chapter we did in class — read the lesson and the worked examples.</li><li>Try every <b>Practice</b> question on paper <i>before</i> opening the solution.</li><li>Do the <b>Quick check quiz</b> — your score is sent to your teacher automatically.</li><li>Wrong answers are good news: write down <i>why</i> it was wrong, then try again in 2–3 days.</li></ol></div>`;
+      <div class="card" style="margin-top:16px"><h3>How to study with this page</h3><ol class="muted" style="margin:0"><li>Open <b>Book chapters</b> for the chapter we did in class — read the lesson and the worked examples.</li><li>Do every <b>Practice</b> question on paper in your exercise book — your teacher checks the solutions with you in class.</li><li>Do the <b>Quick check quiz</b> — your score is sent to your teacher automatically.</li><li>Wrong answers are good news: write down <i>why</i> it was wrong, then try again in 2–3 days.</li></ol></div>`;
     el.querySelectorAll('.cell[data-t]').forEach((c) => (c.onclick = () => { tab = SYL.byId[c.dataset.t].subject; render({ topic: c.dataset.t }); }));
   }
 

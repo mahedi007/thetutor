@@ -48,6 +48,10 @@ async function ensureSchema(env) {
   try { await env.DB.prepare('ALTER TABLE students ADD COLUMN slug TEXT').run(); } catch (e) { /* already exists */ }
   try { await env.DB.prepare("ALTER TABLE students ADD COLUMN unlocked TEXT DEFAULT '[]'").run(); } catch (e) { /* already exists */ }
   try { await env.DB.prepare("ALTER TABLE assessments ADD COLUMN details TEXT DEFAULT ''").run(); } catch (e) { /* already exists */ }
+  try { await env.DB.prepare("ALTER TABLE students ADD COLUMN parent_token TEXT").run(); } catch (e) { /* already exists */ }
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, title TEXT, data TEXT, published INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`).run();
+  const noParent = (await env.DB.prepare("SELECT id FROM students WHERE parent_token IS NULL OR parent_token=''").all()).results;
+  for (const r of noParent) await env.DB.prepare('UPDATE students SET parent_token=? WHERE id=?').bind(rid(20), r.id).run();
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_students_slug ON students(slug)').run();
   const missing = await env.DB.prepare("SELECT id,name FROM students WHERE slug IS NULL OR slug=''").all();
   for (const r of missing.results) await env.DB.prepare('UPDATE students SET slug=? WHERE id=?').bind(await uniqueSlug(env, slugify(r.name)), r.id).run();
@@ -153,7 +157,7 @@ export async function onRequest(context) {
   const method = request.method;
 
   // Student portal: /<name-slug>  (e.g. /rafid)  or the older private form /s/<token>  -> student.html
-  if (path.startsWith('/s/') || /^\/[a-z0-9][a-z0-9-]{1,39}\/?$/.test(path) && !RESERVED.has(path.replace(/\//g, ''))) {
+  if (path.startsWith('/s/') || path.startsWith('/p/') || /^\/[a-z0-9][a-z0-9-]{1,39}\/?$/.test(path) && !RESERVED.has(path.replace(/\//g, ''))) {
     return env.ASSETS.fetch(new Request(new URL('/student', url), request));
   }
 
@@ -207,6 +211,21 @@ export async function onRequest(context) {
     }
     if (seg[0] === 'logout') {
       return json({ ok: true }, 200, { 'set-cookie': 'olt_sess=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
+    }
+
+    /* ---- public parent endpoint (read-only) ---- */
+    if (seg[0] === 'p' && seg[1]) {
+      if (method !== 'GET') return bad('Not allowed', 405);
+      const st = await env.DB.prepare('SELECT * FROM students WHERE parent_token=?').bind(seg[1]).first();
+      if (!st || !seg[1]) return bad('This parent link is not valid. Ask the teacher for a new one.', 404);
+      const q = (sql) => env.DB.prepare(sql).bind(st.id).all().then((r) => r.results);
+      return json({
+        name: st.name, subjects: JSON.parse(st.subjects || '[]'), target: st.target, exam_session: st.exam_session,
+        progress: await q('SELECT topic_id,status FROM topic_progress WHERE student_id=?'),
+        assessments: await q('SELECT subject,title,kind,score,max,date,source,details FROM assessments WHERE student_id=? ORDER BY date DESC, created_at DESC LIMIT 100'),
+        lessons: await q('SELECT subject,date,minutes,homework,hw_status FROM lessons WHERE student_id=? ORDER BY date DESC LIMIT 100'),
+        reports: await q('SELECT id,title,data,updated_at FROM reports WHERE student_id=? AND published=1 ORDER BY created_at DESC')
+      });
     }
 
     /* ---- public student endpoints ---- */
@@ -304,6 +323,7 @@ export async function onRequest(context) {
           env.DB.prepare('DELETE FROM assessments WHERE student_id=?').bind(id),
           env.DB.prepare('DELETE FROM lessons WHERE student_id=?').bind(id),
           env.DB.prepare('UPDATE materials SET student_id=NULL, listed=0 WHERE student_id=?').bind(id),
+          env.DB.prepare('DELETE FROM reports WHERE student_id=?').bind(id),
           env.DB.prepare('DELETE FROM students WHERE id=?').bind(id)
         ]);
         return json({ ok: true });
@@ -423,6 +443,29 @@ export async function onRequest(context) {
     }
 
     /* settings (grade thresholds etc.) */
+    if (seg[0] === 'reports') {
+      const id = seg[1];
+      const b = method === 'POST' || method === 'PUT' ? await body(request) : {};
+      if (!id && method === 'GET') {
+        const sid = new URL(request.url).searchParams.get('student_id') || '';
+        return json((await env.DB.prepare('SELECT * FROM reports WHERE student_id=? ORDER BY created_at DESC').bind(sid).all()).results);
+      }
+      const data = JSON.stringify(b.data || {}).slice(0, 60000);
+      if (!id && method === 'POST') {
+        const nid = rid();
+        await env.DB.prepare('INSERT INTO reports (id,student_id,title,data,published) VALUES (?,?,?,?,?)').bind(nid, str(b.student_id, 20), str(b.title, 200), data, b.published ? 1 : 0).run();
+        return json({ id: nid });
+      }
+      if (id && method === 'PUT') {
+        await env.DB.prepare("UPDATE reports SET title=?, data=?, published=?, updated_at=datetime('now') WHERE id=?").bind(str(b.title, 200), data, b.published ? 1 : 0, id).run();
+        return json({ ok: true });
+      }
+      if (id && method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM reports WHERE id=?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
     if (seg[0] === 'settings') {
       if (method === 'GET') {
         const r = await env.DB.prepare('SELECT key,value FROM settings').all();

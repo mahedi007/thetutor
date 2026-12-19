@@ -197,7 +197,9 @@
         const practice = name.startsWith('practice');
         for (const it of splitItems(s.body)) {
           html += `<div class="ex"><h4>${O.mdInline(it.title)}</h4>${O.md(it.q)}`;
-          if (it.s) {
+          if (it.s && practice && !opts.teacher) {
+            html += `<div class="tiny sol-locked">🔒 Solution is checked with your teacher in class.</div>`;
+          } else if (it.s) {
             html += practice || opts.hideSolutions
               ? `<details class="sol"><summary>Show full solution</summary>${O.md(it.s)}</details>`
               : `<div class="sol">${O.md(it.s)}</div>`;
@@ -247,9 +249,13 @@
   O.renderDoc = function (el, md, opts = {}) {
     const quizzes = [];
     const H = O.h;
-    const render = (node) => node.kids.map((k) => {
+    // students only see solutions of worked examples ("Example …"); practice, challenge and test solutions stay teacher-only
+    const render = (node, exTitle = '') => node.kids.map((k) => {
       if (typeof k === 'string') return O.md(widgetize(k));
-      const inner = () => render(k);
+      const inner = () => render(k, k.type === 'example' ? (k.title || 'Example') : exTitle);
+      if ((k.type === 'solution' || k.type === 'answer') && !opts.teacher && exTitle && !/^example/i.test(exTitle)) {
+        return `<div class="tiny sol-locked">🔒 Solution is checked with your teacher in class.</div>`;
+      }
       const t = k.title;
       switch (k.type) {
         case 'teacher': return opts.teacher ? `<div class="sec-card tip bn"><h3>👨‍🏫 ${H(t || 'Teacher guide — বাংলায়')} <span class="tiny">(only you see this)</span></h3>${inner()}</div>` : '';
@@ -283,6 +289,17 @@
     el.querySelectorAll('.quiz-mount').forEach((m) => O.mountQuiz(m, O.parseQuiz(quizzes[+m.dataset.q]), opts.onQuiz));
     if (window.OLTW) window.OLTW.mount(el);
     O.explainOnSelect(el, opts);
+  };
+
+  /* Progress report card — shared by the teacher dashboard (print) and the parent page */
+  O.reportHTML = function (r, name) {
+    const d = typeof r.data === 'string' ? (() => { try { return JSON.parse(r.data); } catch (e) { return {}; } })() : (r.data || {});
+    const H = O.h, rows = d.table || [];
+    return `<div class="report-card">
+      <div class="rc-head"><div><h2>${H(r.title || 'Progress report')}</h2><div class="muted">${H(name || '')}${d.from ? ` · ${H(O.fmtDate ? O.fmtDate(d.from) : d.from)} to ${H(O.fmtDate ? O.fmtDate(d.to) : d.to)}` : ''}${d.exam ? ' · Exam: ' + H(d.exam) : ''}</div></div><div class="rc-badge">📘</div></div>
+      ${rows.length ? `<table class="rc-table"><thead><tr><th>Subject</th><th>Syllabus taught</th><th>Secure topics</th><th>Average score</th><th>Past papers / mocks</th></tr></thead><tbody>${rows.map((x) => `<tr><td><b>${H(x.subject)}</b></td><td>${H(x.taught)}</td><td>${H(x.secure)}</td><td>${H(x.avg)}</td><td>${H(x.exam)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${(d.sections || []).filter((x) => (x.text || '').trim()).map((x) => `<div class="rc-sec"><h3>${H(x.title)}</h3><div class="md">${O.md(x.text)}</div></div>`).join('')}
+      <div class="tiny muted" style="margin-top:10px">Updated ${H((r.updated_at || '').slice(0, 10) || new Date().toISOString().slice(0, 10))}</div></div>`;
   };
 
   /* Select any words in a chapter → "Explain this" → opens Claude or ChatGPT with a ready prompt
@@ -362,37 +379,4 @@
     const s = window.SYLLABUS[t.subject];
     return { ...t, subjectCode: s.code + ' ' + s.short, color: s.color };
   };
-})();
-/* ===== Go to top button (student + teacher) ===== */
-(function () {
-  if (document.getElementById('go-top-btn')) return; // prevents duplicates if loaded twice
-
-  const btn = document.createElement('button');
-  btn.id = 'go-top-btn';
-  btn.type = 'button';
-  btn.textContent = '↑';
-  btn.setAttribute('aria-label', 'Go to top');
-  btn.title = 'Go to top';
-  btn.style.cssText = [
-    'position:fixed', 'right:20px', 'bottom:20px',
-    'width:44px', 'height:44px', 'border-radius:50%', 'border:0',
-    'background:#2563eb', 'color:#fff', 'font-size:20px', 'line-height:1',
-    'cursor:pointer', 'box-shadow:0 2px 8px rgba(0,0,0,.25)',
-    'z-index:999', 'opacity:0', 'pointer-events:none',
-    'transition:opacity .2s'
-  ].join(';');
-
-  btn.addEventListener('click', function () {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  function toggle() {
-    const show = window.scrollY > 300;
-    btn.style.opacity = show ? '1' : '0';
-    btn.style.pointerEvents = show ? 'auto' : 'none';
-  }
-
-  document.body.appendChild(btn);
-  window.addEventListener('scroll', toggle, { passive: true });
-  toggle();
 })();
