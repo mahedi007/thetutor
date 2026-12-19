@@ -144,7 +144,7 @@
       <label>Student link</label><div class="row" style="gap:4px;flex-wrap:nowrap"><span class="tiny" style="white-space:nowrap">${location.host}/</span><input name="slug" placeholder="rafid" value="${h(st?.slug || '')}" pattern="[a-z0-9][a-z0-9-]{1,39}" title="small letters, numbers and dashes"></div>
       <div class="tiny">Leave empty to make it from the name. Anyone who knows this link can open his page, so use a first name or nickname you're happy to share.</div>
       <label>Subjects</label>${SUBJ.map((k) => `<label class="check"><input type="checkbox" name="subjects" value="${k}" ${subs.includes(k) ? 'checked' : ''}> ${S[k].name} (${S[k].code})</label>`).join('')}
-      <label>Exam session</label><input name="exam_session" placeholder="e.g. May/June 2028" value="${h(st?.exam_session || '')}">
+      <label>Exam session</label><select name="exam_session">${(() => { const cur = st?.exam_session || 'May/June 2028'; const opts = ['February/March', 'May/June', 'October/November'].flatMap((m) => [2027, 2028, 2029].map((y) => `${m} ${y}`)); if (!opts.includes(cur)) opts.unshift(cur); return opts.map((o) => `<option ${o === cur ? 'selected' : ''}>${h(o)}</option>`).join(''); })()}</select>
       <label>Target grades</label><input name="target" placeholder="e.g. A* Maths, A* Computer Science" value="${h(st?.target || '')}">
       <label>Private notes (only you see these)</label><textarea name="notes">${h(st?.notes || '')}</textarea>
       <label class="check"><input type="checkbox" name="show_progress" ${!st || st.show_progress ? 'checked' : ''}> Show his progress, scores and homework on his student page</label>

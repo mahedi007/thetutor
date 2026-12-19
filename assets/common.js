@@ -198,7 +198,7 @@
         for (const it of splitItems(s.body)) {
           html += `<div class="ex"><h4>${O.mdInline(it.title)}</h4>${O.md(it.q)}`;
           if (it.s && practice && !opts.teacher) {
-            html += `<div class="tiny sol-locked">🔒 Solution is checked with your teacher in class.</div>`;
+            /* solution hidden for students */
           } else if (it.s) {
             html += practice || opts.hideSolutions
               ? `<details class="sol"><summary>Show full solution</summary>${O.md(it.s)}</details>`
@@ -254,7 +254,7 @@
       if (typeof k === 'string') return O.md(widgetize(k));
       const inner = () => render(k, k.type === 'example' ? (k.title || 'Example') : exTitle);
       if ((k.type === 'solution' || k.type === 'answer') && !opts.teacher && exTitle && !/^example/i.test(exTitle)) {
-        return `<div class="tiny sol-locked">🔒 Solution is checked with your teacher in class.</div>`;
+        return '';
       }
       const t = k.title;
       switch (k.type) {
@@ -379,4 +379,18 @@
     const s = window.SYLLABUS[t.subject];
     return { ...t, subjectCode: s.code + ' ' + s.short, color: s.color };
   };
+})();
+
+/* ↑ Back-to-top button (dashboard, student and parent pages) */
+(function () {
+  const add = () => {
+    if (document.getElementById('to-top')) return;
+    const b = document.createElement('button');
+    b.id = 'to-top'; b.title = 'Back to top'; b.textContent = '↑';
+    b.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.appendChild(b);
+    const tick = () => b.classList.toggle('show', window.scrollY > 400);
+    window.addEventListener('scroll', tick, { passive: true }); tick();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();

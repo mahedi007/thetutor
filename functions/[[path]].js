@@ -49,6 +49,7 @@ async function ensureSchema(env) {
   try { await env.DB.prepare("ALTER TABLE students ADD COLUMN unlocked TEXT DEFAULT '[]'").run(); } catch (e) { /* already exists */ }
   try { await env.DB.prepare("ALTER TABLE assessments ADD COLUMN details TEXT DEFAULT ''").run(); } catch (e) { /* already exists */ }
   try { await env.DB.prepare("ALTER TABLE students ADD COLUMN parent_token TEXT").run(); } catch (e) { /* already exists */ }
+  await env.DB.prepare("UPDATE students SET exam_session=REPLACE(REPLACE(exam_session,'Juny','June'),'juny','June'), target=REPLACE(REPLACE(target,'Juny','June'),'juny','June') WHERE exam_session LIKE '%uny%' OR target LIKE '%uny%'").run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, title TEXT, data TEXT, published INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`).run();
   const noParent = (await env.DB.prepare("SELECT id FROM students WHERE parent_token IS NULL OR parent_token=''").all()).results;
   for (const r of noParent) await env.DB.prepare('UPDATE students SET parent_token=? WHERE id=?').bind(rid(20), r.id).run();
