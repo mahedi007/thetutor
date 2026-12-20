@@ -51,6 +51,7 @@ async function ensureSchema(env) {
   try { await env.DB.prepare("ALTER TABLE students ADD COLUMN parent_token TEXT").run(); } catch (e) { /* already exists */ }
   await env.DB.prepare("UPDATE students SET exam_session=REPLACE(REPLACE(exam_session,'Juny','June'),'juny','June'), target=REPLACE(REPLACE(target,'Juny','June'),'juny','June') WHERE exam_session LIKE '%uny%' OR target LIKE '%uny%'").run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, title TEXT, data TEXT, published INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY, token TEXT UNIQUE, title TEXT, subject TEXT, paper TEXT, session TEXT, duration TEXT, marks TEXT, instructions TEXT, format TEXT DEFAULT 'md', content TEXT, shared INTEGER DEFAULT 1, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`).run();
   const noParent = (await env.DB.prepare("SELECT id FROM students WHERE parent_token IS NULL OR parent_token=''").all()).results;
   for (const r of noParent) await env.DB.prepare('UPDATE students SET parent_token=? WHERE id=?').bind(rid(20), r.id).run();
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_students_slug ON students(slug)').run();
@@ -59,7 +60,7 @@ async function ensureSchema(env) {
   schemaReady = true;
 }
 
-const RESERVED = new Set(['api', 'm', 's', 'assets', 'data', 'content', 'functions', 'student', 'index', 'admin', 'login', 'logout', 'favicon', 'robots', 'teacher', 'dashboard']);
+const RESERVED = new Set(['api', 'm', 's', 'p', 'q', 'parent', 'paper', 'papers', 'assets', 'data', 'content', 'functions', 'student', 'index', 'admin', 'login', 'logout', 'favicon', 'robots', 'teacher', 'dashboard']);
 function slugify(name) {
   const s = String(name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -158,7 +159,7 @@ export async function onRequest(context) {
   const method = request.method;
 
   // Student portal: /<name-slug>  (e.g. /rafid)  or the older private form /s/<token>  -> student.html
-  if (path.startsWith('/s/') || path.startsWith('/p/') || /^\/[a-z0-9][a-z0-9-]{1,39}\/?$/.test(path) && !RESERVED.has(path.replace(/\//g, ''))) {
+  if (path.startsWith('/s/') || path.startsWith('/p/') || path.startsWith('/q/') || /^\/[a-z0-9][a-z0-9-]{1,39}\/?$/.test(path) && !RESERVED.has(path.replace(/\//g, ''))) {
     return env.ASSETS.fetch(new Request(new URL('/student', url), request));
   }
 
@@ -212,6 +213,14 @@ export async function onRequest(context) {
     }
     if (seg[0] === 'logout') {
       return json({ ok: true }, 200, { 'set-cookie': 'olt_sess=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
+    }
+
+    /* ---- public question paper (read-only, only if shared) ---- */
+    if (seg[0] === 'q' && seg[1]) {
+      if (method !== 'GET') return bad('Not allowed', 405);
+      const pp = await env.DB.prepare('SELECT title,subject,paper,session,duration,marks,instructions,format,content,shared,updated_at FROM papers WHERE token=?').bind(seg[1]).first();
+      if (!pp || !pp.shared) return bad('This question paper link is not valid or is no longer shared.', 404);
+      return json(pp);
     }
 
     /* ---- public parent endpoint (read-only) ---- */
@@ -443,6 +452,35 @@ export async function onRequest(context) {
       }
     }
 
+    /* question papers */
+    if (seg[0] === 'papers') {
+      const id = seg[1];
+      const b = method === 'POST' || method === 'PUT' ? await body(request) : {};
+      const MAX = 1900000;
+      const fields = () => [str(b.title, 200) || 'Question paper', str(b.subject, 20), str(b.paper, 120), str(b.session, 60), str(b.duration, 40), str(b.marks, 20), str(b.instructions, 4000), b.format === 'html' ? 'html' : 'md', str(b.content, MAX), b.shared ? 1 : 0];
+      if (!id && method === 'GET') {
+        return json((await env.DB.prepare('SELECT id,token,title,subject,paper,session,duration,marks,format,shared,length(content) AS size,created_at,updated_at FROM papers ORDER BY created_at DESC').all()).results);
+      }
+      if (id && method === 'GET') {
+        const pp = await env.DB.prepare('SELECT * FROM papers WHERE id=?').bind(id).first();
+        return pp ? json(pp) : bad('Not found', 404);
+      }
+      if ((b.content || '').length > MAX) return bad('This paper is too large to save (over about 1.9 MB). Remove or shrink some images and try again.', 413);
+      if (!id && method === 'POST') {
+        const nid = rid(), tok = rid(10);
+        await env.DB.prepare('INSERT INTO papers (id,token,title,subject,paper,session,duration,marks,instructions,format,content,shared) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(nid, tok, ...fields()).run();
+        return json({ id: nid, token: tok });
+      }
+      if (id && method === 'PUT') {
+        await env.DB.prepare("UPDATE papers SET title=?,subject=?,paper=?,session=?,duration=?,marks=?,instructions=?,format=?,content=?,shared=?,updated_at=datetime('now') WHERE id=?").bind(...fields(), id).run();
+        return json({ ok: true });
+      }
+      if (id && method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM papers WHERE id=?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
     /* settings (grade thresholds etc.) */
     if (seg[0] === 'reports') {
       const id = seg[1];
@@ -483,7 +521,7 @@ export async function onRequest(context) {
 
     /* backup */
     if (seg[0] === 'export' && method === 'GET') {
-      const tables = ['students', 'topic_progress', 'assessments', 'lessons', 'settings'];
+      const tables = ['students', 'topic_progress', 'assessments', 'lessons', 'settings', 'reports', 'papers'];
       const out = {};
       for (const t of tables) out[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results;
       out.materials = (await env.DB.prepare('SELECT id,subject,topic_id,title,kind,url,file_key,description,student_id,listed,created_at FROM materials').all()).results;

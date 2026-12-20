@@ -291,6 +291,37 @@
     O.explainOnSelect(el, opts);
   };
 
+
+  /* ---------- Question papers: shared renderer (dashboard preview + public /q/<code> page) ---------- */
+  O.cleanHTML = function (html) {
+    const doc = new DOMParser().parseFromString('<div>' + (html || '') + '</div>', 'text/html');
+    doc.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,textarea,select').forEach((n) => n.remove());
+    doc.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => {
+      const v = a.value.trim().toLowerCase();
+      if (/^on/i.test(a.name) || ((a.name === 'href' || a.name === 'src') && (v.startsWith('javascript:') || (v.startsWith('data:') && !v.startsWith('data:image/'))))) n.removeAttribute(a.name);
+    }));
+    doc.querySelectorAll('a[href]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+    return doc.body.firstChild.innerHTML;
+  };
+  function mathInHTML(html) {
+    const dec = (t) => { const d = document.createElement('textarea'); d.innerHTML = t.replace(/<[^>]+>/g, ''); return d.value; };
+    const k = (t, display) => { try { return window.katex.renderToString(dec(t), { displayMode: display, throwOnError: false, strict: false }); } catch { return t; } };
+    return html.replace(/\\\[([\s\S]+?)\\\]/g, (m, t) => k(t, true)).replace(/\\\(([\s\S]+?)\\\)/g, (m, t) => k(t, false));
+  }
+  O.paperBody = function (p) {
+    return p.format === 'html' ? mathInHTML(O.cleanHTML(p.content)) : O.cleanHTML(O.md(p.content || ''));
+  };
+  O.paperHTML = function (p) {
+    const H = O.h, S = window.SYLLABUS || {}, sj = S[p.subject];
+    const meta = [sj ? `${sj.name} (${sj.code})` : '', p.paper, p.session].filter(Boolean).map(H).join(' · ');
+    const facts = [p.duration ? `⏱ Time: <b>${H(p.duration)}</b>` : '', p.marks ? `📝 Total marks: <b>${H(p.marks)}</b>` : ''].filter(Boolean).join('<span class="qp-sep"></span>');
+    return `<article class="qpaper">
+      <header class="qp-head"><h1>${H(p.title || 'Question paper')}</h1>${meta ? `<div class="qp-meta">${meta}</div>` : ''}${facts ? `<div class="qp-facts">${facts}</div>` : ''}</header>
+      ${p.instructions ? `<section class="qp-ins"><h3>Instructions</h3>${O.cleanHTML(O.md(p.instructions))}</section>` : ''}
+      <section class="qp-body md">${O.paperBody(p)}</section>
+    </article>`;
+  };
+
   /* Progress report card — shared by the teacher dashboard (print) and the parent page */
   O.reportHTML = function (r, name) {
     const d = typeof r.data === 'string' ? (() => { try { return JSON.parse(r.data); } catch (e) { return {}; } })() : (r.data || {});

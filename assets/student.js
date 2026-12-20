@@ -55,7 +55,21 @@
       <p class="tiny muted" style="margin:16px 0">This page is private to ${h(first)}'s family. Please don't share the link.</p></div>`;
   }
 
+  /* ---------- shared question paper: /q/<code> ---------- */
+  async function paperBoot() {
+    let P;
+    try {
+      const r = await fetch('/api/q/' + encodeURIComponent(parts[1] || ''));
+      P = await r.json();
+      if (!r.ok) throw new Error(P.error || 'This link is not valid.');
+    } catch (e) { app.innerHTML = `<div class="empty-state">📝 ${h(e.message)}</div>`; return; }
+    document.title = (P.title || 'Question paper') + ' — Question paper';
+    app.innerHTML = `<div class="qp-wrap"><div class="qp-bar"><button class="btn primary" id="qp-print">🖨 Print / save as PDF</button></div>${OLT.paperHTML(P)}</div>`;
+    $('#qp-print').onclick = () => window.print();
+  }
+
   async function boot() {
+    if (parts[0] === 'q') return paperBoot();
     if (parts[0] === 'p') return parentBoot();
     if (!token) { app.innerHTML = '<div class="empty-state">This link is incomplete. Ask your teacher for your personal link.</div>'; return; }
     try {

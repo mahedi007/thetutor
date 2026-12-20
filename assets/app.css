@@ -222,3 +222,22 @@ details.qa{margin-top:6px;font-size:.85rem}details.qa summary{cursor:pointer;col
 .rep-edit .sec-ed input{font-weight:700;width:100%}
 @media print{body.print-report *{visibility:hidden}body.print-report #print-area,body.print-report #print-area *{visibility:visible}body.print-report #print-area{position:absolute;left:0;top:0;width:100%}}
 #to-top{position:fixed;right:20px;bottom:22px;width:46px;height:46px;border-radius:50%;border:0;background:#4f46e5;color:#fff;font-size:1.4rem;font-weight:800;box-shadow:0 6px 18px rgba(79,70,229,.4);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}#to-top.show{opacity:1;pointer-events:auto}@media print{#to-top{display:none}}
+/* ---------- Question papers ---------- */
+.qpaper{background:#fff;color:#111;max-width:820px;margin:0 auto;padding:34px 40px;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.08);line-height:1.6}
+.qp-head{text-align:center;border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:18px}
+.qp-head h1{margin:0 0 6px;font-size:1.6rem}
+.qp-meta{color:#444;font-weight:600}
+.qp-facts{margin-top:8px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.qp-sep{display:inline-block;width:1px;background:#bbb;margin:0 8px}
+.qp-ins{border:1px solid #ccc;border-radius:10px;padding:10px 16px;margin-bottom:20px;background:#fafafa}
+.qp-ins h3{margin:0 0 4px;font-size:1rem}
+.qp-body img{max-width:100%;height:auto}
+.qp-body table{border-collapse:collapse;margin:10px 0}
+.qp-body td,.qp-body th{border:1px solid #999;padding:4px 8px}
+.qp-body p{margin:.45em 0}
+.qp-bar{max-width:820px;margin:16px auto;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.qp-wrap{padding:10px 12px 40px}
+.qp-preview{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f4f4f4}
+.qp-preview .qpaper{box-shadow:none;padding:20px}
+@media (max-width:600px){.qpaper{padding:20px 16px}}
+@media print{.qp-bar,#to-top{display:none!important}.qp-wrap{padding:0}.qpaper{box-shadow:none;border-radius:0;max-width:none;padding:0}body{background:#fff}}

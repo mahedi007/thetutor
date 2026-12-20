@@ -39,6 +39,7 @@
       <div class="sec">Library</div>
       <a href="#/plan" data-nav="plan">🗓 Course plan (to 2028)</a>
       <a href="#/materials" data-nav="materials">📎 Study materials</a>
+      <a href="#/papers" data-nav="papers">📝 Question papers</a>
       <a href="#/playbook" data-nav="playbook">🧭 Teaching playbook</a>
       <a href="#/settings" data-nav="settings">⚙️ Settings</a>
       <a href="#" id="logout">↩ Log out</a></nav>
@@ -67,6 +68,7 @@
       if (p[0] === 'learn') return learnView(p[1] || 'maths', p[2], p[3]);
       if (p[0] === 'plan') return planView(p[1]);
       if (p[0] === 'materials') return materialsView();
+      if (p[0] === 'papers') return papersView();
       if (p[0] === 'playbook') return playbook();
       if (p[0] === 'settings') return settingsView();
       home();
@@ -744,6 +746,189 @@
   function playbook() {
     setNav('playbook', 'Teaching playbook');
     view().innerHTML = `<div class="notes md">${OLT.md(window.PLAYBOOK || '')}</div>`;
+  }
+
+  
+  /* ---------- Question papers ---------- */
+  const paperLink = (p) => `${location.origin}/q/${p.token}`;
+  const loadScript = (src) => new Promise((ok, no) => {
+    if ([...document.scripts].some((x) => x.src === src)) return ok();
+    const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('Could not load ' + src + ' — check your internet connection.'));
+    document.head.appendChild(t);
+  });
+
+  // Word equations (OMML) → LaTeX, so they render with KaTeX instead of disappearing
+  const MNS = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
+  function omml(n) {
+    if (!n) return '';
+    if (n.nodeType === 3) return '';
+    const kids = () => [...n.childNodes].map(omml).join('');
+    const ch = (name) => [...n.childNodes].find((c) => c.localName === name);
+    const all = (name) => [...n.childNodes].filter((c) => c.localName === name);
+    const val = (pr, name, d) => { const e = pr && [...pr.getElementsByTagNameNS(MNS, name)][0]; return e ? (e.getAttributeNS(MNS, 'val') ?? e.getAttribute('m:val') ?? d) : d; };
+    const g = (name) => omml(ch(name));
+    switch (n.localName) {
+      case 'r': return [...n.getElementsByTagNameNS(MNS, 't')].map((t) => t.textContent.replace(/[{}%#&_$]/g, (c) => '\\' + c)).join('');
+      case 'f': return `\\frac{${g('num')}}{${g('den')}}`;
+      case 'sSup': return `{${g('e')}}^{${g('sup')}}`;
+      case 'sSub': return `{${g('e')}}_{${g('sub')}}`;
+      case 'sSubSup': return `{${g('e')}}_{${g('sub')}}^{${g('sup')}}`;
+      case 'sPre': return `{}_{${g('sub')}}^{${g('sup')}}{${g('e')}}`;
+      case 'rad': { const d = g('deg'); return d ? `\\sqrt[${d}]{${g('e')}}` : `\\sqrt{${g('e')}}`; }
+      case 'd': {
+        const pr = ch('dPr'), L = val(pr, 'begChr', '('), R = val(pr, 'endChr', ')'), sep = val(pr, 'sepChr', '|');
+        const fix = (c) => c === '' ? '.' : c === '{' ? '\\{' : c === '}' ? '\\}' : c === '|' ? '|' : c;
+        return `\\left${fix(L)}${all('e').map(omml).join(sep === '|' ? '\\mid ' : sep)}\\right${fix(R)}`;
+      }
+      case 'nary': {
+        const pr = ch('naryPr'), c = val(pr, 'chr', '∫');
+        const op = { '∑': '\\sum', '∏': '\\prod', '∫': '\\int', '∬': '\\iint', '∮': '\\oint', '⋃': '\\bigcup', '⋂': '\\bigcap' }[c] || c;
+        const sub = g('sub'), sup = g('sup');
+        return `${op}${sub ? `_{${sub}}` : ''}${sup ? `^{${sup}}` : ''}{${g('e')}}`;
+      }
+      case 'func': return `${g('fName')}\\,${g('e')}`;
+      case 'acc': { const c = val(ch('accPr'), 'chr', '̂'); return `${{ '⃗': '\\vec', '̄': '\\bar', '̇': '\\dot', '̃': '\\tilde' }[c] || '\\hat'}{${g('e')}}`; }
+      case 'bar': return `\\overline{${g('e')}}`;
+      case 'limLow': return `{${g('e')}}_{${g('lim')}}`;
+      case 'limUpp': return `{${g('e')}}^{${g('lim')}}`;
+      case 'groupChr': return `\\underbrace{${g('e')}}`;
+      case 'eqArr': return `\\begin{aligned}${all('e').map(omml).join('\\\\')}\\end{aligned}`;
+      case 'm': return `\\begin{matrix}${all('mr').map((r) => [...r.childNodes].filter((c) => c.localName === 'e').map(omml).join('&')).join('\\\\')}\\end{matrix}`;
+      case 'rPr': case 'ctrlPr': case 'dPr': case 'naryPr': case 'fPr': case 'radPr': case 'sSupPr': case 'sSubPr': case 'sSubSupPr': case 'accPr': case 'mPr': case 'eqArrPr': case 'funcPr': case 'barPr': case 'oMathParaPr': case 'limLowPr': case 'limUppPr': case 'groupChrPr': case 'sPrePr': case 'boxPr': case 'borderBoxPr': return '';
+      default: return kids();
+    }
+  }
+  async function docxToHTML(file) {
+    await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+    let buf = await file.arrayBuffer(), eqs = 0;
+    try {
+      const zip = await window.JSZip.loadAsync(buf);
+      const f = zip.file('word/document.xml');
+      if (f) {
+        const xml = new DOMParser().parseFromString(await f.async('string'), 'application/xml');
+        const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        const run = (tex) => { const r = xml.createElementNS(W, 'w:r'), t = xml.createElementNS(W, 'w:t'); t.setAttribute('xml:space', 'preserve'); t.textContent = tex; r.appendChild(t); return r; };
+        for (const para of [...xml.getElementsByTagNameNS(MNS, 'oMathPara')]) { para.replaceWith(run('\\[' + [...para.getElementsByTagNameNS(MNS, 'oMath')].map(omml).join('\\quad ') + '\\]')); eqs++; }
+        for (const m of [...xml.getElementsByTagNameNS(MNS, 'oMath')]) { m.replaceWith(run('\\(' + omml(m) + '\\)')); eqs++; }
+        if (eqs) { zip.file('word/document.xml', new XMLSerializer().serializeToString(xml)); buf = await zip.generateAsync({ type: 'arraybuffer' }); }
+      }
+    } catch (e) { console.warn('Equation conversion skipped', e); }
+    // shrink big pictures so the paper fits in the database
+    const shrink = (src) => new Promise((ok) => {
+      if (src.length < 120000) return ok(src);
+      const im = new Image();
+      im.onload = () => {
+        const sc = Math.min(1, 1100 / im.width), c = document.createElement('canvas');
+        c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', 0.82); ok(out.length < src.length ? out : src);
+      };
+      im.onerror = () => ok(src); im.src = src;
+    });
+    const res = await window.mammoth.convertToHtml({ arrayBuffer: buf }, {
+      convertImage: window.mammoth.images.imgElement((img) => img.read('base64').then((b) => shrink(`data:${img.contentType};base64,${b}`)).then((src) => ({ src })))
+    });
+    const odd = res.messages.filter((m) => /image|wmf|emf/i.test(m.message)).length;
+    return { html: res.value, eqs, note: odd ? 'Some drawings in the Word file are in an old format and may not show. Re-insert them as pictures (PNG/JPG) if they are missing.' : '' };
+  }
+  function downloadWord(p) {
+    const html = `<html><head><meta charset="utf-8"><title>${h(p.title)}</title></head><body>${OLT.paperHTML(p)}</body></html>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' }));
+    a.download = (p.title || 'question-paper').replace(/[^\w\- ]+/g, '').trim() + '.doc';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  async function papersView() {
+    setNav('papers', 'Question papers');
+    const list = await api('papers');
+    const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    view().innerHTML = `<div class="row"><h1 style="margin:0">📝 Question papers</h1><span class="spacer"></span><button class="btn primary" id="qp-new">＋ Add question paper</button></div>
+      <p class="muted">Upload a Word (.docx) or text file, or paste the questions. Every paper is stored here and gets its own link (<code>/q/…</code>) to share on WhatsApp/Messenger.</p>
+      <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="qp-q" placeholder="Search by title, paper or session…" style="flex:1;min-width:200px">
+      <select id="qp-s" style="max-width:220px"><option value="">All subjects</option>${subjOptions('')}<option value="other">Other</option></select></div>
+      ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Title</th><th>Subject</th><th>Paper / session</th><th>Time · marks</th><th>Added</th><th>Link</th><th></th></tr></thead><tbody id="qp-rows">${list.map((p) => `<tr data-s="${h(p.subject || 'other')}" data-t="${h([p.title, p.paper, p.session].join(' ').toLowerCase())}">
+        <td><b>${h(p.title)}</b><div class="tiny muted">${kb(p.size || 0)}</div></td><td>${S[p.subject] ? subjChip(p.subject) : '<span class="tiny">Other</span>'}</td>
+        <td>${h([p.paper, p.session].filter(Boolean).join(' · ') || '—')}</td><td class="tiny">${h([p.duration, p.marks ? p.marks + ' marks' : ''].filter(Boolean).join(' · ') || '—')}</td>
+        <td class="tiny">${fmtDate(p.created_at.slice(0, 10))}</td>
+        <td>${p.shared ? `<button class="btn sm" data-copy="${p.id}">🔗 Copy link</button> <a class="btn sm" href="${paperLink(p)}" target="_blank" rel="noopener">Open ↗</a>` : '<span class="tiny muted">🔒 Not shared</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn sm" data-edit="${p.id}">✏️ Edit</button> <button class="btn sm" data-word="${p.id}" title="Download as Word">⬇ Word</button> <button class="btn sm" data-del="${p.id}" title="Delete">🗑</button></td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="empty-state">No question papers yet. Click <b>＋ Add question paper</b> to upload your first one.</div>'}</div>`;
+    $('#qp-new').onclick = () => paperForm();
+    const filt = () => { const q = $('#qp-q').value.toLowerCase(), sj = $('#qp-s').value; view().querySelectorAll('#qp-rows tr').forEach((r) => (r.hidden = (sj && r.dataset.s !== sj) || (q && !r.dataset.t.includes(q)))); };
+    $('#qp-q').oninput = filt; $('#qp-s').onchange = filt;
+    const byId = (id) => list.find((x) => x.id === id);
+    view().querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(paperLink(byId(b.dataset.copy)), 'Question paper link copied')));
+    view().querySelectorAll('[data-edit]').forEach((b) => (b.onclick = async () => paperForm(await api('papers/' + b.dataset.edit))));
+    view().querySelectorAll('[data-word]').forEach((b) => (b.onclick = async () => downloadWord(await api('papers/' + b.dataset.word))));
+    view().querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Delete "${byId(b.dataset.del).title}"? Its link will stop working. This cannot be undone.`)) return;
+      await api('papers/' + b.dataset.del, { method: 'DELETE' }); toast('Deleted'); papersView();
+    }));
+  }
+
+  function paperForm(p = {}) {
+    let content = p.content || '', format = p.format || 'md';
+    const m = modal(`<h2>${p.id ? 'Edit question paper' : 'Add question paper'}</h2>
+      <form id="qpf"><div class="grid g2" style="gap:8px">
+        <div><label>Title *</label><input name="title" required value="${h(p.title || '')}" placeholder="e.g. Mock exam 1 — Algebra"></div>
+        <div><label>Subject</label><select name="subject">${subjOptions(p.subject || 'maths')}<option value="other" ${p.subject === 'other' ? 'selected' : ''}>Other</option></select></div>
+        <div><label>Paper</label><input name="paper" value="${h(p.paper || '')}" placeholder="e.g. Paper 2 (non-calculator)"></div>
+        <div><label>Session / year</label><input name="session" value="${h(p.session || '')}" placeholder="e.g. May/June 2024"></div>
+        <div><label>Time allowed</label><input name="duration" value="${h(p.duration || '')}" placeholder="e.g. 2 hours"></div>
+        <div><label>Total marks</label><input name="marks" value="${h(p.marks || '')}" placeholder="e.g. 100"></div></div>
+        <label>Instructions (optional)</label><textarea name="instructions" rows="2" placeholder="e.g. Answer all questions. Show all your working.">${h(p.instructions || '')}</textarea>
+        <label>Questions</label>
+        <div class="tabs" id="qp-mode"><button type="button" data-m="file" class="on">📄 Upload file</button><button type="button" data-m="text">✍️ Type / paste text</button></div>
+        <div id="qp-file"><input type="file" id="qp-in" accept=".docx,.txt,.md,.markdown,.html,.htm"><div class="tiny muted" style="margin-top:4px">Word (.docx) keeps bold, tables, pictures and Word equations. Text (.txt/.md): write maths as <code>\\(x^2 + 1\\)</code>. Old .doc files: open in Word and "Save as" .docx first.</div><div class="tiny" id="qp-msg" style="margin-top:6px"></div></div>
+        <div id="qp-text" hidden><textarea id="qp-ta" rows="10" placeholder="1. Work out 3/4 + 2/5.  [2]&#10;&#10;2. Solve \\(x^2 - 5x + 6 = 0\\).  [3]">${format === 'md' ? h(content) : ''}</textarea>
+          <div class="tiny muted">Markdown works: **bold**, tables, and maths in <code>\\( … \\)</code>.${format === 'html' && content ? ' <b>This paper came from a Word file — typing here will replace it.</b>' : ''}</div></div>
+        <label class="check" style="margin-top:10px"><input type="checkbox" name="shared" ${p.id && !p.shared ? '' : 'checked'}> Share — anyone with the link can view and print this paper</label>
+        <h3 style="margin:14px 0 6px">Preview</h3><div class="qp-preview" id="qp-prev"></div>
+        <div class="row" style="margin-top:12px"><span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">💾 Save paper</button></div></form>`, true);
+    const f = $('#qpf', m);
+    const cur = () => ({ ...Object.fromEntries(new FormData(f)), shared: f.shared.checked, format, content });
+    const prev = () => { $('#qp-prev', m).innerHTML = content ? OLT.paperHTML(cur()) : '<div class="tiny muted" style="padding:20px;text-align:center">Upload a file or type the questions to see the paper here.</div>'; };
+    m.querySelectorAll('#qp-mode button').forEach((b) => (b.onclick = () => {
+      m.querySelectorAll('#qp-mode button').forEach((x) => x.classList.toggle('on', x === b));
+      $('#qp-file', m).hidden = b.dataset.m !== 'file'; $('#qp-text', m).hidden = b.dataset.m !== 'text';
+    }));
+    $('#qp-ta', m).oninput = (e) => { format = 'md'; content = e.target.value; prev(); };
+    ['title', 'paper', 'session', 'duration', 'marks', 'instructions', 'subject'].forEach((n) => f[n].addEventListener('input', prev));
+    $('#qp-in', m).onchange = async (e) => {
+      const file = e.target.files[0], msg = $('#qp-msg', m); if (!file) return;
+      msg.textContent = '⏳ Reading ' + file.name + '…';
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (ext === 'docx') {
+          const r = await docxToHTML(file); format = 'html'; content = r.html;
+          msg.innerHTML = `✅ Imported <b>${h(file.name)}</b>${r.eqs ? ` · ${r.eqs} equation${r.eqs > 1 ? 's' : ''} converted` : ''}.${r.note ? ` <span style="color:var(--warn,#b45309)">${h(r.note)}</span>` : ''}`;
+        } else if (ext === 'doc') {
+          throw new Error('Old .doc files cannot be read. Open it in Word and choose File → Save as → Word Document (.docx).');
+        } else if (ext === 'html' || ext === 'htm') {
+          format = 'html'; content = await file.text(); msg.textContent = '✅ Imported ' + file.name;
+        } else {
+          format = 'md'; content = await file.text(); $('#qp-ta', m).value = content; msg.textContent = '✅ Imported ' + file.name + ' (you can edit it in "Type / paste text").';
+        }
+        if (!f.title.value) f.title.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        if (content.length > 1900000) msg.innerHTML += ' <b style="color:var(--bad)">⚠️ Too large to save (over 1.9 MB) — use smaller pictures.</b>';
+        prev();
+      } catch (err) { msg.innerHTML = `<span style="color:var(--bad)">⚠️ ${h(err.message)}</span>`; }
+    };
+    if (p.id && format === 'md') m.querySelector('#qp-mode [data-m="text"]').click();
+    prev();
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      if (!content.trim()) return toast('Add the questions first — upload a file or type them.');
+      const btn = f.querySelector('button.primary'); btn.disabled = true;
+      try {
+        const body = cur();
+        if (p.id) await api('papers/' + p.id, { method: 'PUT', body });
+        else { const r = await api('papers', { method: 'POST', body }); if (body.shared) copy(`${location.origin}/q/${r.token}`, 'Saved — link copied'); }
+        m.remove(); if (p.id) toast('Saved'); papersView();
+      } catch (e) { btn.disabled = false; toast(e.message); }
+    };
   }
 
   boot();
