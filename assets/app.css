@@ -270,3 +270,11 @@ details.qa{margin-top:6px;font-size:.85rem}details.qa summary{cursor:pointer;col
   #print-doc .toc a{color:#000;text-decoration:none}
   #print-doc a{color:#000}
 }
+/* credit */
+#site-credit{position:fixed;right:10px;bottom:4px;font-size:10px;color:#9ca3af;opacity:.55;text-decoration:none;z-index:50;letter-spacing:.02em}
+#site-credit:hover{opacity:1;text-decoration:underline}
+#to-top{bottom:28px}
+@media print{
+  #site-credit{display:none}
+  @page{@bottom-right{content:"mahedi.pages.dev";font-size:7pt;color:#b5b5b5;font-family:Arial,sans-serif;vertical-align:top;padding-top:3mm}}
+}

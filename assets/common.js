@@ -307,6 +307,8 @@
       const pics = [...w.querySelectorAll('img.print-graph')];
       if (pics.length) { w.innerHTML = ''; pics.forEach((im) => w.appendChild(im)); } else w.remove();
     });
+    clone.querySelectorAll('.quiz-mount').forEach((q) => (q.closest('.sec-card') || q).remove());   // quizzes are for the screen only
+    clone.querySelectorAll('.toc li').forEach((li) => { if (/quiz/i.test(li.textContent)) li.remove(); });
     clone.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
     clone.querySelectorAll('button:not(.opt), input, select, textarea, .quiz-result, .exp, [hidden], #explain-pop, .no-print').forEach((n) => n.remove());
     clone.querySelectorAll('.opt').forEach((b) => { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = b.innerHTML; b.replaceWith(d); });
@@ -455,4 +457,14 @@
     window.addEventListener('scroll', tick, { passive: true }); tick();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
+/* small credit link, bottom-right of every page */
+(function () {
+  const add = () => {
+    if (document.getElementById('site-credit')) return;
+    const a = document.createElement('a');
+    a.id = 'site-credit'; a.href = 'https://mahedi.pages.dev'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'mahedi.pages.dev';
+    document.body.appendChild(a);
+  };
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 })();
