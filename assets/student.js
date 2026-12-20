@@ -65,7 +65,7 @@
     } catch (e) { app.innerHTML = `<div class="empty-state">📝 ${h(e.message)}</div>`; return; }
     document.title = (P.title || 'Question paper') + ' — Question paper';
     app.innerHTML = `<div class="qp-wrap"><div class="qp-bar"><button class="btn primary" id="qp-print">🖨 Print / save as PDF</button></div>${OLT.paperHTML(P)}</div>`;
-    $('#qp-print').onclick = () => window.print();
+    $('#qp-print').onclick = () => OLT.printNode(app.querySelector('.qpaper'), { title: P.title });
   }
 
   async function boot() {
@@ -91,11 +91,12 @@
     const first = D.name.split(' ')[0];
     app.innerHTML = `<div class="s-head"><div style="max-width:1100px;margin:auto"><div class="tiny" style="color:#c7d2fe">Cambridge IGCSE · ${h(D.exam_session || '2028')}</div>
       <h1>Hi ${h(first)} 👋</h1><div style="opacity:.85">Your notes, practice and materials — all in one place.</div></div></div>
-      <div class="s-wrap"><div class="s-nav">${[['home', '🏠 Home'], ...D.subjects.map((k) => [k, (S[k]?.icon || '') + ' ' + (S[k]?.short || k)]), ['materials', '📎 Materials']]
+      <div class="s-wrap"><div class="s-nav">${[['home', '🏠 Home'], ...D.subjects.map((k) => [k, (S[k]?.icon || '') + ' ' + (S[k]?.short || k)]), ...((D.papers || []).length ? [['papers', '📝 Question papers']] : []), ['materials', '📎 Materials']]
         .map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${h(l)}</button>`).join('')}</div><div id="body"></div></div>`;
     app.querySelectorAll('.s-nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; history.replaceState(null, '', location.pathname); render(); }));
     if (tab === 'home') home();
     else if (tab === 'materials') materials();
+    else if (tab === 'papers') papersTab();
     else subject(tab, open || {});
   }
 
@@ -119,6 +120,34 @@
       <div class="card" style="margin-top:16px"><h3>Recent scores</h3>${recent.length ? `<table><tbody>${recent.map((a) => { const p = Math.round(a.score / a.max * 100); return `<tr><td>${fmtDate(a.date)}</td><td>${S[a.subject]?.short || ''}</td><td>${h(a.title)}</td><td><b style="background:${OLT.evColor(p)};padding:2px 6px;border-radius:6px">${p}%</b></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">Your scores will appear here.</p>'}</div>` : ''}
       <div class="card" style="margin-top:16px"><h3>How to study with this page</h3><ol class="muted" style="margin:0"><li>Open <b>Book chapters</b> for the chapter we did in class — read the lesson and the worked examples.</li><li>Do every <b>Practice</b> question on paper in your exercise book — your teacher checks the solutions with you in class.</li><li>Do the <b>Quick check quiz</b> — your score is sent to your teacher automatically.</li><li>Wrong answers are good news: write down <i>why</i> it was wrong, then try again in 2–3 days.</li></ol></div>`;
     el.querySelectorAll('.cell[data-t]').forEach((c) => (c.onclick = () => { tab = SYL.byId[c.dataset.t].subject; render({ topic: c.dataset.t }); }));
+  }
+
+  const printBtn = '<button class="btn sm" data-print>🖨 Print / PDF</button>';
+  const printHead = (title) => `<span>${h(D.name)} · Cambridge IGCSE</span><span>${h(title)}</span>`;
+
+  /* ---------- question papers shared by the teacher ---------- */
+  function papersTab(openTok) {
+    const el = $('#body'), P = D.papers || [];
+    if (openTok) return openPaper(openTok);
+    const bySub = {};
+    P.forEach((p) => (bySub[S[p.subject] ? p.subject : 'other'] ||= []).push(p));
+    el.innerHTML = `<div class="card"><h3 style="margin-top:0">📝 Question papers</h3><p class="muted">Practice papers from your teacher. Open one to read it, or print it and do it on paper under exam timing.</p>
+      ${Object.entries(bySub).map(([k, L]) => `<h4 style="margin:16px 0 6px">${S[k] ? `<span class="subj"><i style="background:${S[k].color}"></i>${h(S[k].name)}</span>` : 'Other'}</h4>
+        ${L.map((p) => `<a class="mat" href="#" data-open="${h(p.token)}" style="color:inherit;text-decoration:none;margin:8px 0"><div class="ic">📝</div><div><b>${h(p.title)}</b>
+          <div class="tiny">${h([p.paper, p.session].filter(Boolean).join(' · '))}${p.duration ? ' · ⏱ ' + h(p.duration) : ''}${p.marks ? ' · ' + h(p.marks) + ' marks' : ''} · added ${fmtDate((p.created_at || '').slice(0, 10))}</div></div></a>`).join('')}`).join('') || '<div class="empty-state">No question papers yet.</div>'}</div>`;
+    el.querySelectorAll('[data-open]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openPaper(a.dataset.open); }));
+  }
+  async function openPaper(tok) {
+    const el = $('#body');
+    el.innerHTML = '<div class="card">Loading…</div>';
+    try {
+      const r = await fetch('/api/q/' + encodeURIComponent(tok)); const P = await r.json();
+      if (!r.ok) throw new Error(P.error);
+      el.innerHTML = `<div class="print-bar" style="margin-bottom:10px"><button class="btn sm" id="qp-back">← All papers</button><span class="grow"></span>${printBtn}</div><div id="qp-one">${OLT.paperHTML(P)}</div>`;
+      $('#qp-back').onclick = () => papersTab();
+      el.querySelector('[data-print]').onclick = () => OLT.printNode($('#qp-one .qpaper'), { title: P.title });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) { el.innerHTML = `<div class="card">⚠️ ${h(e.message || 'Could not open this paper.')} <button class="btn sm" id="qp-back">← Back</button></div>`; $('#qp-back').onclick = () => papersTab(); }
   }
 
   function materials() {
@@ -156,8 +185,9 @@
     async function showCh() {
       el.querySelectorAll('[data-ch]').forEach((a) => a.classList.toggle('on', +a.dataset.ch === c));
       if (!okCh(c)) { $('#sw').innerHTML = ''; $('#notes').innerHTML = lockMsg; $('#tm').innerHTML = ''; return; }
-      $('#sw').innerHTML = '';
       const ch = chs.find((x) => x.n === c) || chs[0];
+      $('#sw').innerHTML = `<div class="print-bar">${printBtn}</div>`;
+      $('#sw [data-print]').onclick = () => OLT.printNode($('#notes'), { title: `${S[k].short} Chapter ${ch.n} - ${ch.title}`, header: printHead(`${S[k].name} (${S[k].code}) · Chapter ${ch.n}`) });
       const head = `<div class="notes md"><span class="pill">${h(S[k].code)} · Book chapter ${ch.n}</span><h2 style="margin-top:8px">${h(ch.title)}</h2></div>`;
       const doc = ch.doc ? await OLT.loadDoc(k, ch.doc) : null;
       $('#notes').innerHTML = head + '<div id="docb"></div>';
@@ -171,8 +201,9 @@
       el.querySelectorAll('[data-id]').forEach((a) => a.classList.toggle('on', a.dataset.id === t));
       if (!okT(t)) { $('#sw').innerHTML = ''; $('#notes').innerHTML = lockMsg; $('#tm').innerHTML = ''; return; }
       const sw = OLT.modeSwitch('olt_mode_student', () => showTopic(), 'easy');
-      $('#sw').innerHTML = ''; $('#sw').appendChild(sw.el);
       const meta = OLT.subjectMeta(t);
+      $('#sw').innerHTML = '<div class="print-bar"><span class="grow" id="sw-mode"></span>' + printBtn + '</div>'; $('#sw-mode').appendChild(sw.el);
+      $('#sw [data-print]').onclick = () => OLT.printNode($('#notes'), { title: `${S[k].short} ${t.replace(/^[a-z]+/, '')} - ${meta.title}`, header: printHead(`${S[k].name} (${S[k].code}) · Topic ${t.replace(/^[a-z]+/, '')}`) });
       OLT.renderTopic($('#notes'), content[t], meta, { teacher: false, mode: sw.mode, onQuiz: send(t, `Quiz: ${meta.title}`) });
       mats([t]);
       window.scrollTo({ top: 0, behavior: 'smooth' });

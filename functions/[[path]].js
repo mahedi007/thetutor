@@ -52,6 +52,7 @@ async function ensureSchema(env) {
   await env.DB.prepare("UPDATE students SET exam_session=REPLACE(REPLACE(exam_session,'Juny','June'),'juny','June'), target=REPLACE(REPLACE(target,'Juny','June'),'juny','June') WHERE exam_session LIKE '%uny%' OR target LIKE '%uny%'").run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, title TEXT, data TEXT, published INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY, token TEXT UNIQUE, title TEXT, subject TEXT, paper TEXT, session TEXT, duration TEXT, marks TEXT, instructions TEXT, format TEXT DEFAULT 'md', content TEXT, shared INTEGER DEFAULT 1, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`).run();
+  try { await env.DB.prepare('ALTER TABLE papers ADD COLUMN listed INTEGER DEFAULT 0').run(); } catch (e) { /* already exists */ }
   const noParent = (await env.DB.prepare("SELECT id FROM students WHERE parent_token IS NULL OR parent_token=''").all()).results;
   for (const r of noParent) await env.DB.prepare('UPDATE students SET parent_token=? WHERE id=?').bind(rid(20), r.id).run();
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_students_slug ON students(slug)').run();
@@ -256,7 +257,9 @@ export async function onRequest(context) {
       const subjects = JSON.parse(st.subjects || '[]');
       const mats = await env.DB.prepare(`SELECT id,subject,topic_id,title,kind,url,description,created_at FROM materials
         WHERE listed=1 AND (student_id IS NULL OR student_id='' OR student_id=?) ORDER BY created_at DESC`).bind(st.id).all();
-      const out = { name: st.name, subjects, target: st.target, exam_session: st.exam_session, materials: mats.results, show_progress: !!st.show_progress, unlocked: (() => { try { return JSON.parse(st.unlocked || '[]'); } catch (e) { return []; } })() };
+      const pq = subjects.length ? subjects.map(() => '?').join(',') : "''";
+      const papers = (await env.DB.prepare(`SELECT token,title,subject,paper,session,duration,marks,created_at FROM papers WHERE shared=1 AND listed=1 AND (subject IN (${pq}) OR subject='other' OR subject='') ORDER BY created_at DESC`).bind(...subjects).all()).results;
+      const out = { name: st.name, subjects, target: st.target, exam_session: st.exam_session, materials: mats.results, papers, show_progress: !!st.show_progress, unlocked: (() => { try { return JSON.parse(st.unlocked || '[]'); } catch (e) { return []; } })() };
       if (st.show_progress) {
         out.progress = (await env.DB.prepare('SELECT topic_id,status,confidence FROM topic_progress WHERE student_id=?').bind(st.id).all()).results;
         out.assessments = (await env.DB.prepare('SELECT subject,title,kind,score,max,date,topic_ids FROM assessments WHERE student_id=? ORDER BY date DESC, created_at DESC LIMIT 200').bind(st.id).all()).results;
@@ -457,9 +460,9 @@ export async function onRequest(context) {
       const id = seg[1];
       const b = method === 'POST' || method === 'PUT' ? await body(request) : {};
       const MAX = 1900000;
-      const fields = () => [str(b.title, 200) || 'Question paper', str(b.subject, 20), str(b.paper, 120), str(b.session, 60), str(b.duration, 40), str(b.marks, 20), str(b.instructions, 4000), b.format === 'html' ? 'html' : 'md', str(b.content, MAX), b.shared ? 1 : 0];
+      const fields = () => [str(b.title, 200) || 'Question paper', str(b.subject, 20), str(b.paper, 120), str(b.session, 60), str(b.duration, 40), str(b.marks, 20), str(b.instructions, 4000), b.format === 'html' ? 'html' : 'md', str(b.content, MAX), b.shared ? 1 : 0, b.shared && b.listed ? 1 : 0];
       if (!id && method === 'GET') {
-        return json((await env.DB.prepare('SELECT id,token,title,subject,paper,session,duration,marks,format,shared,length(content) AS size,created_at,updated_at FROM papers ORDER BY created_at DESC').all()).results);
+        return json((await env.DB.prepare('SELECT id,token,title,subject,paper,session,duration,marks,format,shared,listed,length(content) AS size,created_at,updated_at FROM papers ORDER BY created_at DESC').all()).results);
       }
       if (id && method === 'GET') {
         const pp = await env.DB.prepare('SELECT * FROM papers WHERE id=?').bind(id).first();
@@ -468,11 +471,11 @@ export async function onRequest(context) {
       if ((b.content || '').length > MAX) return bad('This paper is too large to save (over about 1.9 MB). Remove or shrink some images and try again.', 413);
       if (!id && method === 'POST') {
         const nid = rid(), tok = rid(10);
-        await env.DB.prepare('INSERT INTO papers (id,token,title,subject,paper,session,duration,marks,instructions,format,content,shared) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(nid, tok, ...fields()).run();
+        await env.DB.prepare('INSERT INTO papers (id,token,title,subject,paper,session,duration,marks,instructions,format,content,shared,listed) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(nid, tok, ...fields()).run();
         return json({ id: nid, token: tok });
       }
       if (id && method === 'PUT') {
-        await env.DB.prepare("UPDATE papers SET title=?,subject=?,paper=?,session=?,duration=?,marks=?,instructions=?,format=?,content=?,shared=?,updated_at=datetime('now') WHERE id=?").bind(...fields(), id).run();
+        await env.DB.prepare("UPDATE papers SET title=?,subject=?,paper=?,session=?,duration=?,marks=?,instructions=?,format=?,content=?,shared=?,listed=?,updated_at=datetime('now') WHERE id=?").bind(...fields(), id).run();
         return json({ ok: true });
       }
       if (id && method === 'DELETE') {

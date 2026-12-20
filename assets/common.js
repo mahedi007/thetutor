@@ -292,6 +292,37 @@
   };
 
 
+
+  /* ---------- Print / PDF: prints a clean copy of one part of the page on A4 ---------- */
+  O.printNode = function (node, opts = {}) {
+    if (!node) return;
+    document.getElementById('print-doc')?.remove();
+    const area = document.createElement('div');
+    area.id = 'print-doc';
+    const clone = node.cloneNode(true);
+    // graphs are drawn on <canvas>; copies come out blank, so swap them for pictures
+    const src = [...node.querySelectorAll('canvas')], dst = [...clone.querySelectorAll('canvas')];
+    dst.forEach((c, i) => { try { const im = document.createElement('img'); im.src = src[i].toDataURL('image/png'); im.className = 'print-graph'; c.replaceWith(im); } catch (e) { c.remove(); } });
+    clone.querySelectorAll('.widget').forEach((w) => {
+      const pics = [...w.querySelectorAll('img.print-graph')];
+      if (pics.length) { w.innerHTML = ''; pics.forEach((im) => w.appendChild(im)); } else w.remove();
+    });
+    clone.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
+    clone.querySelectorAll('button:not(.opt), input, select, textarea, .quiz-result, .exp, [hidden], #explain-pop, .no-print').forEach((n) => n.remove());
+    clone.querySelectorAll('.opt').forEach((b) => { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = b.innerHTML; b.replaceWith(d); });
+    clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    if (opts.header) { const hd = document.createElement('div'); hd.className = 'print-head'; hd.innerHTML = opts.header; area.appendChild(hd); }
+    area.appendChild(clone);
+    document.body.appendChild(area);
+    document.body.classList.add('printing-doc');
+    const oldTitle = document.title;
+    if (opts.title) document.title = opts.title;   // becomes the PDF file name
+    const done = () => { document.body.classList.remove('printing-doc'); area.remove(); document.title = oldTitle; };
+    window.addEventListener('afterprint', done, { once: true });
+    const imgs = [...area.querySelectorAll('img')].filter((im) => !im.complete);
+    Promise.all(imgs.map((im) => new Promise((ok) => { im.onload = im.onerror = ok; }))).then(() => setTimeout(() => window.print(), 150));
+  };
+
   /* ---------- Question papers: shared renderer (dashboard preview + public /q/<code> page) ---------- */
   O.cleanHTML = function (html) {
     const doc = new DOMParser().parseFromString('<div>' + (html || '') + '</div>', 'text/html');

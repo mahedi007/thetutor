@@ -849,7 +849,7 @@
       <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="qp-q" placeholder="Search by title, paper or session…" style="flex:1;min-width:200px">
       <select id="qp-s" style="max-width:220px"><option value="">All subjects</option>${subjOptions('')}<option value="other">Other</option></select></div>
       ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Title</th><th>Subject</th><th>Paper / session</th><th>Time · marks</th><th>Added</th><th>Link</th><th></th></tr></thead><tbody id="qp-rows">${list.map((p) => `<tr data-s="${h(p.subject || 'other')}" data-t="${h([p.title, p.paper, p.session].join(' ').toLowerCase())}">
-        <td><b>${h(p.title)}</b><div class="tiny muted">${kb(p.size || 0)}</div></td><td>${S[p.subject] ? subjChip(p.subject) : '<span class="tiny">Other</span>'}</td>
+        <td><b>${h(p.title)}</b><div class="tiny muted">${kb(p.size || 0)}${p.listed ? ' · 👨‍🎓 on student page' : ''}</div></td><td>${S[p.subject] ? subjChip(p.subject) : '<span class="tiny">Other</span>'}</td>
         <td>${h([p.paper, p.session].filter(Boolean).join(' · ') || '—')}</td><td class="tiny">${h([p.duration, p.marks ? p.marks + ' marks' : ''].filter(Boolean).join(' · ') || '—')}</td>
         <td class="tiny">${fmtDate(p.created_at.slice(0, 10))}</td>
         <td>${p.shared ? `<button class="btn sm" data-copy="${p.id}">🔗 Copy link</button> <a class="btn sm" href="${paperLink(p)}" target="_blank" rel="noopener">Open ↗</a>` : '<span class="tiny muted">🔒 Not shared</span>'}</td>
@@ -885,10 +885,13 @@
         <div id="qp-text" hidden><textarea id="qp-ta" rows="10" placeholder="1. Work out 3/4 + 2/5.  [2]&#10;&#10;2. Solve \\(x^2 - 5x + 6 = 0\\).  [3]">${format === 'md' ? h(content) : ''}</textarea>
           <div class="tiny muted">Markdown works: **bold**, tables, and maths in <code>\\( … \\)</code>.${format === 'html' && content ? ' <b>This paper came from a Word file — typing here will replace it.</b>' : ''}</div></div>
         <label class="check" style="margin-top:10px"><input type="checkbox" name="shared" ${p.id && !p.shared ? '' : 'checked'}> Share — anyone with the link can view and print this paper</label>
+        <label class="check"><input type="checkbox" name="listed" ${p.listed ? 'checked' : ''}> Show on the student page (under 📝 Question papers, for students who take this subject)</label>
         <h3 style="margin:14px 0 6px">Preview</h3><div class="qp-preview" id="qp-prev"></div>
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">💾 Save paper</button></div></form>`, true);
     const f = $('#qpf', m);
-    const cur = () => ({ ...Object.fromEntries(new FormData(f)), shared: f.shared.checked, format, content });
+    const cur = () => ({ ...Object.fromEntries(new FormData(f)), shared: f.shared.checked, listed: f.listed.checked && f.shared.checked, format, content });
+    f.listed.onchange = () => { if (f.listed.checked) f.shared.checked = true; };
+    f.shared.onchange = () => { if (!f.shared.checked) f.listed.checked = false; };
     const prev = () => { $('#qp-prev', m).innerHTML = content ? OLT.paperHTML(cur()) : '<div class="tiny muted" style="padding:20px;text-align:center">Upload a file or type the questions to see the paper here.</div>'; };
     m.querySelectorAll('#qp-mode button').forEach((b) => (b.onclick = () => {
       m.querySelectorAll('#qp-mode button').forEach((x) => x.classList.toggle('on', x === b));
